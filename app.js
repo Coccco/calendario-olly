@@ -190,6 +190,7 @@
 
   function showCalendar() {
     setupNotify();
+    mountCountdown();
     $("intro").hidden = true;
     $("calendar").hidden = false;
     document.body.classList.add("in-calendar");
@@ -336,6 +337,97 @@
       grid.before(lock);
     } else if (unlocked > 0 && lock) lock.remove();
     requestAnimationFrame(() => grid.classList.add("no-pop"));
+  }
+
+  // ---------- countdown natalizio ----------
+  // A dicembre Roma è sempre UTC+1 (niente ora legale): bastano due date fisse.
+  // Prima conta fino alla prima casella, poi fino a Natale. È solo un orologio:
+  // cosa si apre lo decide sempre il server.
+  const FIRST_DAY = Date.parse("2026-12-01T00:00:00+01:00");
+  const XMAS = Date.parse("2026-12-25T00:00:00+01:00");
+  const CD_UNITS = [["giorno", "giorni", 864e5], ["ora", "ore", 36e5], ["minuto", "minuti", 6e4], ["secondo", "secondi", 1e3]];
+  const LIGHTS = ["#e8473c", "#ffd98a", "#7fcf8f", "#f6eddc", "#ff8fa3"];
+  let cd = null;
+
+  function countdownNow() {
+    // In anteprima admin il tempo è fermo a mezzogiorno del giorno scelto.
+    return previewDate ? Date.parse(previewDate + "T12:00:00+01:00") : Date.now();
+  }
+
+  function lightsSvg() {
+    // Un filo di lucine appeso a due festoni.
+    let out = '<svg class="cd-lights" viewBox="0 0 320 30" aria-hidden="true"><path class="cd-wire" d="M2 4 Q81 26 160 6 Q239 26 318 4"/>';
+    const q = (a, c, b, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
+    let k = 0;
+    for (const [x0, x1] of [[2, 160], [160, 318]]) {
+      for (const t of [0.14, 0.32, 0.5, 0.68, 0.86]) {
+        const x = q(x0, (x0 + x1) / 2, x1, t), y = q(x0 === 2 ? 4 : 6, 26, x0 === 2 ? 6 : 4, t);
+        const c = LIGHTS[k % LIGHTS.length];
+        out += `<g class="cd-bulb" style="--c:${c};--d:${(k * 0.37) % 2.2}s" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((t - 0.5) * -40).toFixed(0)})"><rect x="-2" y="-1" width="4" height="3.5" rx="1"/><ellipse cy="7" rx="3.4" ry="5"/></g>`;
+        k++;
+      }
+    }
+    return out + "</svg>";
+  }
+
+  function mountCountdown() {
+    if (cd) return;
+    const box = el("section", "countdown");
+    box.setAttribute("aria-label", "Conto alla rovescia");
+    box.innerHTML = lightsSvg();
+    const title = el("p", "cd-title");
+    const row = el("div", "cd-row");
+    const cells = CD_UNITS.map(() => {
+      const u = el("div", "cd-unit");
+      const n = el("b", "cd-n", "00"), l = el("small", "cd-l");
+      u.append(n, l);
+      row.append(u);
+      return { n, l, v: null };
+    });
+    const note = el("p", "cd-note");
+    box.append(title, row, note);
+    document.querySelector(".cal-head").append(box);
+    cd = { box, title, row, note, cells, target: 0, timer: 0 };
+    tickCountdown();
+    if (!previewDate) cd.timer = setInterval(tickCountdown, 1000);
+  }
+
+  function tickCountdown() {
+    const now = countdownNow();
+    const target = now < FIRST_DAY ? FIRST_DAY : XMAS;
+    if (now >= XMAS) {
+      cd.box.classList.add("done");
+      cd.title.textContent = "Buon Natale! 🎄";
+      cd.note.textContent = "Il conto alla rovescia è finito: adesso si festeggia ✨";
+      cd.row.hidden = true;
+      clearInterval(cd.timer);
+      return;
+    }
+    if (target !== cd.target) {
+      // Passata la mezzanotte del 1° dicembre: si aprono le caselle da sole.
+      if (cd.target === FIRST_DAY && state && state.unlocked === 0 && !previewDate) {
+        setTimeout(() => reload().catch(() => {}), 1500 + Math.random() * 2000);
+      }
+      cd.target = target;
+      cd.title.textContent = target === FIRST_DAY ? "La prima casella si apre tra" : "A Natale mancano";
+    }
+    let left = Math.max(0, target - now);
+    const days = Math.floor(left / 864e5);
+    cd.note.textContent = target === FIRST_DAY ? "Mezzanotte e si comincia 🎁"
+      : days === 0 ? "È la vigilia! Ancora un pochino ✨"
+      : days < 7 ? "Ci siamo quasi… 🎅" : "Una casella al giorno, fino a lì ❄️";
+    CD_UNITS.forEach(([one, many, ms], i) => {
+      const v = Math.floor(left / ms);
+      left -= v * ms;
+      const c = cd.cells[i];
+      if (v === c.v) return;
+      c.v = v;
+      c.n.textContent = String(v).padStart(2, "0");
+      c.l.textContent = v === 1 ? one : many;
+      c.n.classList.remove("tick");
+      void c.n.offsetWidth;
+      c.n.classList.add("tick");
+    });
   }
 
   function statusText(today, unlocked, seen) {

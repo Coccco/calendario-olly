@@ -801,3 +801,39 @@ body::before {
 .surprise .sheet { padding-top: 92px; }
 .surprise .close { top: 76px; }
 .sheet h2 .t-heart { margin-left: .18em; }
+
+/* ---------- countdown natalizio ---------- */
+.countdown {
+  position: relative; margin: 22px auto 4px; max-width: 420px; padding: 34px 14px 14px;
+  border: 1.5px solid rgba(241, 217, 164, .5); border-radius: 22px;
+  background: linear-gradient(180deg, rgba(26, 65, 41, .72), rgba(16, 38, 27, .78));
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .35), inset 0 0 0 5px rgba(16, 38, 27, .5), inset 0 0 0 6px rgba(241, 217, 164, .18);
+  animation: waitIn .7s ease-out .2s both;
+}
+.cd-lights { position: absolute; left: -6px; right: -6px; top: -8px; width: calc(100% + 12px); height: 34px; overflow: visible; }
+.cd-wire { fill: none; stroke: #2c4a33; stroke-width: 1.6; }
+.cd-bulb rect { fill: #b39a63; }
+.cd-bulb ellipse { fill: var(--c); filter: drop-shadow(0 0 4px var(--c)); animation: twinkle 2.2s ease-in-out var(--d) infinite; }
+@keyframes twinkle { 50% { opacity: .45; filter: drop-shadow(0 0 1px var(--c)); } }
+.cd-title { margin: 0 0 10px; font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 21px; color: var(--gold-soft); }
+.cd-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cd-unit {
+  position: relative; display: grid; justify-items: center; padding: 10px 2px 7px;
+  border-radius: 12px; background: linear-gradient(180deg, #fbf3e3, #ecdcbd); color: var(--wine);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .3), inset 0 0 0 1.5px rgba(142, 27, 34, .14);
+}
+.cd-unit:nth-child(2n) { background: linear-gradient(180deg, #c22d34, #8e1b22); color: var(--cream); }
+.cd-unit::before {
+  content: ""; position: absolute; top: -5px; left: 50%; width: 14px; height: 9px; margin-left: -7px;
+  border-radius: 50% 50% 3px 3px; background: radial-gradient(circle at 50% 70%, #f1d9a4 30%, #b38a3f 75%);
+}
+.cd-n { font-family: var(--serif); font-style: italic; font-weight: 700; font-size: clamp(30px, 9vw, 40px); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.cd-n.tick { animation: cdTick .45s ease-out; }
+@keyframes cdTick { from { transform: translateY(-6px) scale(.92); opacity: .3; } }
+.cd-l { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.cd-note { margin: 11px 0 0; font-size: 16px; font-style: italic; opacity: .85; }
+.countdown.done { padding-bottom: 16px; }
+.countdown.done .cd-title { font-size: 26px; margin-bottom: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .cd-bulb ellipse, .cd-n.tick, .countdown { animation: none; }
+}

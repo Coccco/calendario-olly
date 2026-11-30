@@ -796,6 +796,9 @@
     // frase in fondo: solo se l'ha scritta lui nell'admin
     const outro = hasContent && media.find((f) => f.type === "outro" && f.caption && f.caption.trim());
     if (outro) body.append(el("p", "see-you", outro.caption.trim()));
+    // firma: solo se l'ha scritta lui nell'admin per questo giorno
+    const sign = hasContent && media.find((f) => f.type === "sign" && f.caption && f.caption.trim());
+    if (sign) body.append(el("p", "sign-off", sign.caption.trim()));
     $("s-save").hidden = !(hasContent && d.allow_download !== false);
 
     // frecce: solo tra i giorni che può già aprire

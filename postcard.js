@@ -251,7 +251,13 @@ window.POSTCARD = (() => {
       }
       // firma
       y += 50;
-      if (opt.sign) { ctx.font = `600 56px ${HAND}`; ctx.fillStyle = WINE; if (draw) ctx.fillText(`con affetto, ${opt.sign} ♡`, W / 2, y); y += 40; }
+      // firma: solo se scritta nell'admin per questo giorno
+      const sign = media.find((f) => f.type === "sign" && f.caption && f.caption.trim());
+      if (sign) {
+        ctx.font = `600 56px ${HAND}`; ctx.fillStyle = WINE;
+        for (const l of lines(ctx, sign.caption.trim(), CW - 160)) { if (draw) ctx.fillText(l, W / 2, y); y += 62; }
+        y -= 22;
+      }
       y += 30;
       ctx.font = `700 22px ${SERIF}`; ctx.fillStyle = "rgba(124,22,34,.6)";
       if (draw) spaced(ctx, "CALENDARIO DELL'AVVENTO 2026", W / 2, y, 5);

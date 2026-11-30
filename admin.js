@@ -250,10 +250,11 @@
     $("f-voucher").value = v?.caption || "";
     $("f-voucher-label").value = v && typeof v.label === "string" ? v.label : DEF_LABEL;
     $("f-outro").value = (r.media || []).find((m) => m.type === "outro")?.caption || "";
+    $("f-sign").value = (r.media || []).find((m) => m.type === "sign")?.caption || "";
     $("f-download").checked = r.allow_download !== false;
     setNotify("m", r.notify_morning);
     setNotify("e", r.notify_evening);
-    $("f-count").textContent = `${$("f-message").value.length} / 1000`;
+    $("f-count").textContent = `${$("f-message").value.length} / 2000`;
   }
 
   function openEditor(day) {
@@ -312,6 +313,9 @@
     const outro = $("f-outro").value.trim();
     current.media = current.media.filter((m) => m.type !== "outro");
     if (outro) current.media.push({ type: "outro", caption: outro, name: "frase" });
+    const sign = $("f-sign").value.trim();
+    current.media = current.media.filter((m) => m.type !== "sign");
+    if (sign) current.media.push({ type: "sign", caption: sign, name: "firma" });
   }
 
   // Anteprima del link (copertina e titolo di una playlist, un video…): la chiede al server quando il link cambia.
@@ -356,7 +360,7 @@
     readForm();
     renderPreview(false);
     updateDots();
-    $("f-count").textContent = `${$("f-message").value.length} / 1000`;
+    $("f-count").textContent = `${$("f-message").value.length} / 2000`;
     clearTimeout(autoT);
     if (snapshot() === saved) return setAuto("Salvataggio automatico ✓");
     setAuto("Modifiche non salvate…", "wait");

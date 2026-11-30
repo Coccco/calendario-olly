@@ -27,7 +27,7 @@
   async function boot() {
     const { data } = await sb.auth.getSession();
     if (data.session) showPanel();
-    else if ($("signup").hidden) $("login").hidden = false;
+    else if ($("signup").hidden && $("recover").hidden) $("login").hidden = false;
   }
 
   $("login-form").addEventListener("submit", async (e) => {
@@ -39,6 +39,39 @@
     if (error) return ($("login-error").textContent = "Email o password non corretti.");
     $("login").hidden = true;
     showPanel();
+  });
+
+  // ---------- password dimenticata (codice di recupero monouso) ----------
+  $("to-recover").addEventListener("click", () => { $("login").hidden = true; $("recover").hidden = false; });
+  $("recover-to-login").addEventListener("click", () => { $("recover").hidden = true; $("login").hidden = false; });
+  if (new URLSearchParams(location.search).has("recupero")) { $("login").hidden = true; $("recover").hidden = false; }
+
+  $("recover-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("recover-error");
+    err.textContent = "";
+    const btn = $("r-save");
+    btn.disabled = true;
+    const password = $("r-password").value;
+    try {
+      const res = await fetch(`${C.SUPABASE_URL}/functions/v1/recover`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: C.SUPABASE_KEY, Authorization: `Bearer ${C.SUPABASE_KEY}` },
+        body: JSON.stringify({ code: $("r-code").value, password }),
+      }).catch(() => { throw new Error("Connessione non riuscita, riprova tra poco."); });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.email) throw new Error(data.error || "Qualcosa è andato storto, riprova.");
+      $("email").value = data.email;
+      const { error } = await sb.auth.signInWithPassword({ email: data.email, password });
+      if (error) throw new Error(`Password cambiata. Entra con la tua email: ${data.email}`);
+      $("recover").hidden = true;
+      await showPanel();
+      toast(`Password cambiata ✓ La tua email per entrare è ${data.email}`);
+    } catch (ex) {
+      err.textContent = ex.message;
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   // ---------- nuovo calendario con invito ----------
@@ -92,6 +125,7 @@
 
   async function showPanel() {
     $("signup").hidden = true;
+    $("recover").hidden = true;
     $("panel").hidden = false;
     const { data, error } = await sb.from("calendars").select("*").maybeSingle();
     if (error || !data) return toast("Questo account non ha un calendario: sei admin?");

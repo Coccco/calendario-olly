@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=EB+Garamond:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261130g">
-  <link rel="stylesheet" href="voucher.css?v=20261130g">
+  <link rel="stylesheet" href="admin.css?v=20261130h">
+  <link rel="stylesheet" href="voucher.css?v=20261130h">
 </head>
 <body>
   <!-- Login -->
@@ -28,7 +28,22 @@
       <button class="primary" type="submit">Entra</button>
       <p class="error" id="login-error" role="alert"></p>
     </form>
+    <p class="muted small center"><button type="button" class="linkish" id="to-recover">Password dimenticata?</button></p>
     <p class="muted small center"><button type="button" class="linkish" id="to-signup">Hai un codice d'invito? Crea il tuo calendario</button></p>
+  </main>
+
+  <!-- Password dimenticata (con codice di recupero) -->
+  <main id="recover" class="wrap narrow" hidden>
+    <h1>Nuova password 🔑</h1>
+    <form id="recover-form" class="card">
+      <p class="muted small" style="margin:0 0 14px">Chiedi un codice di recupero a chi ti ha dato l'invito. Vale una volta sola e per 2 giorni.</p>
+      <label>Codice di recupero <input id="r-code" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" required placeholder="Es. ab3k-9xmp"></label>
+      <label>Nuova password <input type="password" id="r-password" minlength="8" autocomplete="new-password" required></label>
+      <p class="muted small" style="margin:-8px 0 14px">Almeno 8 caratteri.</p>
+      <button class="primary" type="submit" id="r-save">Cambia password ed entra</button>
+      <p class="error" id="recover-error" role="alert"></p>
+    </form>
+    <p class="muted small center"><button type="button" class="linkish" id="recover-to-login">Torna al login</button></p>
   </main>
 
   <!-- Nuovo calendario (con invito) -->
@@ -298,8 +313,8 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="config.js?v=20261130g"></script>
-  <script src="decor.js?v=20261130g"></script>
-  <script src="admin.js?v=20261130g"></script>
+  <script src="config.js?v=20261130h"></script>
+  <script src="decor.js?v=20261130h"></script>
+  <script src="admin.js?v=20261130h"></script>
 </body>
 </html>

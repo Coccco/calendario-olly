@@ -701,6 +701,233 @@
     });
   }
 
+  // ---------- lastra dorata da grattare sopra le foto ----------
+  // Tutto disegnato in canvas (niente immagini da scaricare). Si gratta col dito o col mouse;
+  // quando è grattato circa il 58% la lastra sparisce con un po' di brillantini.
+  const SEAL_GOLD = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+    <radialGradient id="sgG" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#e4bd5c"/><stop offset=".75" stop-color="#a87a22"/><stop offset="1" stop-color="#6e4b10"/></radialGradient>
+    <radialGradient id="sgI" cx=".62" cy=".66" r=".75"><stop offset="0" stop-color="#d8ad4a"/><stop offset="1" stop-color="#8d6418"/></radialGradient></defs>
+    <path d="M50 4 C64 3 70 10 80 14 C92 20 96 32 96 44 C98 58 94 70 86 80 C76 92 64 96 50 96 C36 97 24 92 15 82 C6 72 3 60 4 48 C4 34 10 22 20 14 C29 7 38 5 50 4Z" fill="url(#sgG)" filter="drop-shadow(0 3px 3px rgba(0,0,0,.4))"/>
+    <circle cx="50" cy="50" r="31" fill="url(#sgI)" stroke="#6e4b10" stroke-opacity=".5" stroke-width="1.6"/>
+    <circle cx="50" cy="50" r="31" fill="none" stroke="#fff1bf" stroke-opacity=".5" stroke-width="1" transform="translate(-.8 -.8)"/>
+    <g stroke="#6e4b10" stroke-width="2.6" stroke-linecap="round" fill="none">
+      <path d="M50 28v44M31 39l38 22M31 61l38-22"/>
+      <path d="M44 31l6 5 6-5M44 69l6-5 6 5M33 46l7-1-2-7M67 54l-7 1 2 7M33 54l7 1-2 7M67 46l-7-1 2-7"/></g>
+    <g stroke="#fff0b8" stroke-opacity=".55" stroke-width="1" stroke-linecap="round" fill="none" transform="translate(-.7 -.7)"><path d="M50 28v44M31 39l38 22M31 61l38-22"/></g>
+    <path d="M22 26 Q32 14 48 12" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+  const HAND = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 26V9.5a3 3 0 0 1 6 0V22m0-3.5a3 3 0 0 1 6 0V23m0-2.5a3 3 0 0 1 6 0V25m0-1.5a3 3 0 0 1 6 0V32c0 7-4.5 12-11.5 12h-3.2c-4.2 0-6.8-1.6-9-4.6L8.6 32.6a3 3 0 0 1 4.6-3.8L19 34" fill="#fffaf0" fill-opacity=".85" stroke="#7a1420" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 8.5a7 7 0 0 1 16 0" fill="none" stroke="#7a1420" stroke-width="2" stroke-linecap="round" opacity=".6"/></svg>`;
+  let goldTile = null;
+  function goldPattern(ctx) {
+    if (!goldTile) {
+      // grana della lamina: puntini chiari e scuri su un riquadro che si ripete
+      goldTile = document.createElement("canvas");
+      goldTile.width = goldTile.height = 180;
+      const g = goldTile.getContext("2d");
+      for (let i = 0; i < 2600; i++) {
+        const x = Math.random() * 180, y = Math.random() * 180, r = Math.random() * 1.6 + .3;
+        g.fillStyle = Math.random() < .55 ? `rgba(255,246,205,${(Math.random() * .5 + .15).toFixed(2)})` : `rgba(96,60,8,${(Math.random() * .35 + .1).toFixed(2)})`;
+        g.fillRect(x, y, r, r);
+      }
+      for (let i = 0; i < 260; i++) { // pieghe della lamina
+        const x = Math.random() * 180, y = Math.random() * 180, a = Math.random() * Math.PI, l = Math.random() * 9 + 3;
+        g.strokeStyle = Math.random() < .5 ? "rgba(255,244,200,.35)" : "rgba(110,72,12,.28)";
+        g.lineWidth = .7;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+      }
+    }
+    return ctx.createPattern(goldTile, "repeat");
+  }
+  function drawFlake(ctx, x, y, r) {
+    ctx.save(); ctx.translate(x, y);
+    for (let k = 0; k < 6; k++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r);
+      ctx.moveTo(0, -r * .55); ctx.lineTo(-r * .22, -r * .75); ctx.moveTo(0, -r * .55); ctx.lineTo(r * .22, -r * .75);
+      ctx.moveTo(0, -r * .3); ctx.lineTo(-r * .16, -r * .44); ctx.moveTo(0, -r * .3); ctx.lineTo(r * .16, -r * .44);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawSpark(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r * .9, y); ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.quadraticCurveTo(x, y, x - r * .9, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill();
+  }
+  function drawTree(ctx, x, y, h) {
+    ctx.beginPath(); ctx.moveTo(x, y - h);
+    for (let k = 1; k <= 4; k++) { const w = h * .12 * k + h * .05, yy = y - h + (h * .85) * k / 4; ctx.lineTo(x + w, yy); ctx.lineTo(x + w * .45, yy); }
+    ctx.lineTo(x + h * .05, y - h * .12); ctx.lineTo(x + h * .05, y); ctx.lineTo(x - h * .05, y); ctx.lineTo(x - h * .05, y - h * .12);
+    for (let k = 4; k >= 1; k--) { const w = h * .12 * k + h * .05, yy = y - h + (h * .85) * k / 4; ctx.lineTo(x - w * .45, yy); ctx.lineTo(x - w, yy); }
+    ctx.closePath(); ctx.stroke();
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function wrapLines(ctx, text, max) {
+    const out = [];
+    for (const para of text.split(/\n/)) {
+      let line = "";
+      for (const w of para.split(/\s+/)) {
+        const t = line ? line + " " + w : w;
+        if (ctx.measureText(t).width > max && line) { out.push(line); line = w; } else line = t;
+      }
+      out.push(line);
+    }
+    return out;
+  }
+  function paintPlate(ctx, w, h, text) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    roundRect(ctx, 0, 0, w, h, 16); ctx.clip();
+    // oro: sfumatura diagonale + grana + riflesso
+    const lg = ctx.createLinearGradient(0, 0, w, h);
+    [["#8c6519", 0], ["#d8b153", .18], ["#f6e09a", .34], ["#b9892c", .5], ["#e9c56c", .66], ["#fbe8a8", .78], ["#a47622", 1]].forEach(([c, o]) => lg.addColorStop(o, c));
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = goldPattern(ctx); ctx.fillRect(0, 0, w, h);
+    const sh = ctx.createRadialGradient(w * .3, h * .25, 0, w * .3, h * .25, Math.max(w, h) * .7);
+    sh.addColorStop(0, "rgba(255,250,220,.45)"); sh.addColorStop(1, "rgba(255,250,220,0)");
+    ctx.fillStyle = sh; ctx.fillRect(0, 0, w, h);
+    // decorazioni color crema: fiocchi, stelline, alberelli
+    ctx.strokeStyle = "rgba(255,245,210,.85)"; ctx.fillStyle = "rgba(255,248,220,.9)"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+    drawFlake(ctx, w * .14, h * .2, 16); drawFlake(ctx, w * .86, h * .74, 18); drawFlake(ctx, w * .82, h * .14, 9);
+    [[.3, .12, 5], [.7, .3, 6], [.12, .5, 4], [.9, .45, 5], [.55, .9, 4], [.22, .8, 3.5], [.62, .14, 3]].forEach(([x, y, r]) => drawSpark(ctx, w * x, h * y, r));
+    ctx.lineWidth = 1.3;
+    const th = Math.min(54, h * .2);
+    drawTree(ctx, w * .1, h - 12, th); drawTree(ctx, w * .18, h - 10, th * .78); drawTree(ctx, w * .25, h - 12, th * .55);
+    // pennellata più chiara al centro con l'invito
+    const cx = w / 2, cy = h / 2, bw = Math.min(w * .78, 330), bh = Math.min(h * .46, 170);
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(-.06);
+    // forma di una pennellata: bordi sopra e sotto mossi, estremità sfrangiate
+    ctx.beginPath();
+    const hw = bw / 2, hh = bh / 2, S = 14;
+    for (let i = 0; i <= S; i++) { const x = -hw * .86 + (hw * 1.72) * i / S; ctx[i ? "lineTo" : "moveTo"](x, -hh + Math.sin(i * 1.9) * hh * .07); }
+    for (let k = 0; k < 11; k++) { const y = -hh + (2 * hh) * (k + .5) / 11; ctx.lineTo(hw * (.84 + (k % 2 ? 0 : .08 + Math.abs(Math.sin(k * 2.1)) * .12)), y); }
+    for (let i = S; i >= 0; i--) { const x = -hw * .86 + (hw * 1.72) * i / S; ctx.lineTo(x, hh - Math.cos(i * 2.3) * hh * .07); }
+    for (let k = 10; k >= 0; k--) { const y = -hh + (2 * hh) * (k + .5) / 11; ctx.lineTo(-hw * (.84 + (k % 2 ? 0 : .07 + Math.abs(Math.cos(k * 1.7)) * .13)), y); }
+    ctx.closePath();
+    const pg = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+    pg.addColorStop(0, "#efdcac"); pg.addColorStop(.5, "#f8ecc9"); pg.addColorStop(1, "#ead39d");
+    ctx.fillStyle = pg; ctx.shadowColor = "rgba(90,60,10,.45)"; ctx.shadowBlur = 6; ctx.fill();
+    ctx.restore();
+    // testo dell'invito
+    const fs = Math.max(16, Math.min(24, w / 15));
+    ctx.font = `italic 600 ${fs}px "Playfair Display", Georgia, serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const lines = wrapLines(ctx, text, bw * .78).slice(0, 4);
+    const lh = fs * 1.25, top = cy + 14 - (lines.length - 1) * lh / 2;
+    ctx.save(); ctx.translate(cx, 0); ctx.rotate(-.04);
+    lines.forEach((l, i) => { ctx.fillStyle = i === lines.length - 1 && lines.length > 1 ? "#9c1c27" : "#5c2a12"; ctx.fillText(l, 0, top + i * lh); });
+    ctx.restore();
+    // neve sul bordo in alto e cornice di ghiaccio
+    for (let i = 0; i < 70; i++) {
+      const x = Math.random() * w, y = Math.random() ** 2.4 * 16, r = Math.random() * 3 + 1;
+      ctx.fillStyle = `rgba(255,255,255,${(Math.random() * .5 + .5).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = w - Math.random() ** 2 * w * .3, y = h - Math.random() ** 2.4 * 12, r = Math.random() * 2.6 + .8;
+      ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    roundRect(ctx, 3, 3, w - 6, h - 6, 14);
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 3; ctx.stroke();
+    roundRect(ctx, 1, 1, w - 2, h - 2, 16);
+    ctx.strokeStyle = "rgba(120,80,15,.55)"; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  function scratchCover(box, text, onReveal) {
+    const cv = document.createElement("canvas");
+    cv.className = "scratch-cv";
+    cv.setAttribute("role", "img");
+    cv.setAttribute("aria-label", text);
+    const seal = el("span", "scratch-seal"); seal.innerHTML = SEAL_GOLD;
+    const hand = el("span", "scratch-hand"); hand.innerHTML = HAND;
+    box.append(cv, seal, hand);
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    const strokes = []; // tratti grattati, in px CSS (servono per ridisegnare se la lastra cambia misura)
+    let W = 0, H = 0, dpr = 1, done = false, down = null, lastCheck = 0;
+    const brush = () => Math.max(30, Math.min(46, W / 9));
+    function scrape(pts) {
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.lineCap = ctx.lineJoin = "round";
+      ctx.lineWidth = brush();
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      if (pts.length === 1) ctx.lineTo(pts[0][0] + .1, pts[0][1]);
+      ctx.stroke();
+      // bordi un po' sfrangiati, come una grattata vera
+      const p = pts[pts.length - 1], b = brush();
+      for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(p[0] + (Math.random() - .5) * b, p[1] + (Math.random() - .5) * b, Math.random() * b * .22 + 2, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    function layout() {
+      const w = box.clientWidth, h = box.clientHeight;
+      if (!w || !h || (w === W && h === H)) return;
+      W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintPlate(ctx, W, H, text);
+      for (const s of strokes) scrape(s);
+    }
+    function progress() {
+      // percentuale grattata: controllo un punto ogni ~8px
+      const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+      const step = Math.max(1, Math.round(8 * dpr));
+      let n = 0, clear = 0;
+      for (let y = step >> 1; y < cv.height; y += step) for (let x = step >> 1; x < cv.width; x += step) { n++; if (data[(y * cv.width + x) * 4 + 3] < 120) clear++; }
+      return n ? clear / n : 0;
+    }
+    function reveal() {
+      if (done) return; done = true;
+      ro.disconnect();
+      box.classList.add("revealing");
+      const colors = ["#f6d77a", "#fff3c4", "#e0b54a", "#ffffff", "#c99a2e"];
+      for (let i = 0; i < 34; i++) {
+        const g = el("i", "glint");
+        const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 140;
+        g.style.cssText = `left:${(30 + Math.random() * 40).toFixed(1)}%;top:${(30 + Math.random() * 40).toFixed(1)}%;--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d - 30).toFixed(0)}px;--s:${(Math.random() * .8 + .5).toFixed(2)};background:${colors[i % colors.length]};animation-delay:${(Math.random() * .2).toFixed(2)}s`;
+        box.append(g);
+      }
+      onReveal();
+      setTimeout(() => {
+        const h = box.scrollHeight;
+        box.style.maxHeight = box.clientHeight + "px";
+        box.classList.remove("locked");
+        void box.offsetWidth;
+        box.style.maxHeight = h + "px";
+        cv.remove(); seal.remove(); hand.remove();
+        setTimeout(() => { box.querySelectorAll(".glint").forEach((g) => g.remove()); box.className = "scratch open"; box.style.maxHeight = ""; }, 900);
+      }, 750);
+    }
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+    cv.addEventListener("pointerdown", (e) => {
+      if (done) return;
+      e.preventDefault();
+      try { cv.setPointerCapture(e.pointerId); } catch {}
+      down = [pos(e)]; strokes.push(down); scrape(down);
+      box.classList.add("touched");
+    });
+    cv.addEventListener("pointermove", (e) => {
+      if (!down || done) return;
+      const p = pos(e), q = down[down.length - 1];
+      if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 2) return;
+      down.push(p); scrape(down.slice(-2));
+      const now = performance.now();
+      if (now - lastCheck > 220) { lastCheck = now; if (progress() >= .58) reveal(); }
+    });
+    const up = () => { if (!down) return; down = null; if (!done && progress() >= .58) reveal(); };
+    cv.addEventListener("pointerup", up);
+    cv.addEventListener("pointercancel", up);
+    const ro = new ResizeObserver(layout);
+    ro.observe(box);
+    // il font dell'invito potrebbe arrivare dopo: ridisegno quando è pronto
+    if (document.fonts && document.fonts.load) document.fonts.load('italic 600 20px "Playfair Display"').then(() => { if (!done && W) { W = 0; layout(); } }).catch(() => {});
+    requestAnimationFrame(layout);
+  }
+
   let currentDay = 0;
   let soundBox = null, soundFile = null, soundSilent = false;
   function openSurprise(day, opt = {}) {
@@ -744,13 +971,21 @@
         if (window.DECOR && DECOR.stamp) st.innerHTML = DECOR.stamp();
         box.append(pm, st);
       };
+      // foto da grattare: la lastra dorata copre tutto il gruppo di foto (una sola grattata)
+      const scratch = photos.length ? media.find((f) => f.type === "scratch") : null;
+      const scratchKey = `avvento-gratta-${SLUG}-${day}`;
+      let photoBox = body;
+      if (scratch && (EMBED || !store.get(scratchKey))) {
+        photoBox = el("div", "scratch locked");
+        body.append(photoBox);
+      }
       let pi = 0;
       if (photos.length % 2) {
         // la prima foto da sola: polaroid inclinata con il cartoncino rosso dietro
         const lead = el("div", "pol-lead");
         lead.append(el("span", "pol-card"), pol(photos[pi++], 0));
         stampOn(lead);
-        body.append(lead);
+        photoBox.append(lead);
       }
       for (let k = 0; pi < photos.length; pi += 2, k++) {
         const duo = el("div", "pol-duo" + (k % 2 ? " flip" : ""));
@@ -759,9 +994,10 @@
         b.style.setProperty("--tilt", (k % 2 ? -2.5 : 3) + "deg");
         duo.append(a, b);
         if (pi === 0) stampOn(duo);
-        body.append(duo);
+        photoBox.append(duo);
         arrangeDuo(duo);
       }
+      if (photoBox !== body) scratchCover(photoBox, (scratch.caption || "").trim() || `Gratta qui per scoprire ${photos.length > 1 ? "le foto" : "la foto"} ♡`, () => { if (!EMBED) store.set(scratchKey, "1"); });
       if (d.message) {
         // il messaggio su un bigliettino di carta strappata, chiuso con spago e ceralacca
         const note = el("div", "note");

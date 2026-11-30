@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=EB+Garamond:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261130f">
-  <link rel="stylesheet" href="voucher.css?v=20261130f">
+  <link rel="stylesheet" href="admin.css?v=20261130g">
+  <link rel="stylesheet" href="voucher.css?v=20261130g">
 </head>
 <body>
   <!-- Login -->
@@ -208,6 +208,13 @@
 
           <div class="ed-pane attach" data-pane="image video audio">
             <p class="pane-hint" id="attach-hint"></p>
+            <div class="scratch-opt" id="scratch-box" hidden>
+              <div class="dl-row">
+                <span><strong>Foto da grattare</strong><small>Le foto sono coperte da una lastra dorata: lei la gratta col dito per scoprirle (una volta sola).</small></span>
+                <label class="switch"><input type="checkbox" id="f-scratch"><span></span></label>
+              </div>
+              <label id="scratch-text-row" hidden>Scritta sulla lastra <small class="muted">(facoltativa)</small> <input id="f-scratch-text" maxlength="90" placeholder="Gratta qui per scoprire la foto ♡"></label>
+            </div>
             <ul class="media-list" id="media-list"></ul>
             <p class="none muted small" id="attach-none" hidden></p>
             <div class="rec" id="rec-box">
@@ -291,8 +298,8 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="config.js?v=20261130f"></script>
-  <script src="decor.js?v=20261130f"></script>
-  <script src="admin.js?v=20261130f"></script>
+  <script src="config.js?v=20261130g"></script>
+  <script src="decor.js?v=20261130g"></script>
+  <script src="admin.js?v=20261130g"></script>
 </body>
 </html>

@@ -251,6 +251,10 @@
     $("f-voucher-label").value = v && typeof v.label === "string" ? v.label : DEF_LABEL;
     $("f-outro").value = (r.media || []).find((m) => m.type === "outro")?.caption || "";
     $("f-sign").value = (r.media || []).find((m) => m.type === "sign")?.caption || "";
+    const sc = (r.media || []).find((m) => m.type === "scratch");
+    $("f-scratch").checked = !!sc;
+    $("f-scratch-text").value = sc?.caption || "";
+    $("scratch-text-row").hidden = !sc;
     $("f-download").checked = r.allow_download !== false;
     setNotify("m", r.notify_morning);
     setNotify("e", r.notify_evening);
@@ -316,6 +320,10 @@
     const sign = $("f-sign").value.trim();
     current.media = current.media.filter((m) => m.type !== "sign");
     if (sign) current.media.push({ type: "sign", caption: sign, name: "firma" });
+    // foto da grattare: un segnaposto nei media (niente colonna nuova); caption = scritta sulla lastra
+    current.media = current.media.filter((m) => m.type !== "scratch");
+    if ($("f-scratch").checked) current.media.push({ type: "scratch", caption: $("f-scratch-text").value.trim(), name: "gratta" });
+    $("scratch-text-row").hidden = !$("f-scratch").checked;
   }
 
   // Anteprima del link (copertina e titolo di una playlist, un video…): la chiede al server quando il link cambia.
@@ -478,6 +486,7 @@
       $("upload-text").textContent = a[1];
       $("attach-hint").textContent = a[2];
       $("rec-box").hidden = name !== "audio";
+      $("scratch-box").hidden = name !== "image";
       drawMedia();
     }
     updateDots();

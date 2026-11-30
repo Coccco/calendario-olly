@@ -32,15 +32,6 @@
     ["☕", "Il regalo di oggi è in viaggio. Nel frattempo, sappi che stai benissimo anche oggi."],
   ];
 
-  const NEXT = [
-    "Domani c'è un'altra casella che ti aspetta ✨",
-    "Torna domani: la prossima sorpresa è già incartata 🎁",
-    "Ci vediamo domani, stesso calendario 😉",
-    "A domani! E niente trucchi con l'orologio 🤫",
-  ];
-  const PAST = "Questa era di qualche giorno fa: hai già aperto quella di oggi? 👀";
-  const LAST = () => `Buon Natale${names.her ? ", " + names.her : ""}! Il calendario finisce qui 🎄`;
-
   const params = new URLSearchParams(location.search);
   const previewDate = params.get("preview");
   // Anteprima dentro l'admin: la pagina vera, con i dati del giorno mandati dall'editor.
@@ -699,6 +690,18 @@
     tile.style.visibility = "";
   }
 
+  // Due foto affiancate: larghezze in proporzione alla forma, così hanno la stessa altezza.
+  // Se sono tutte e due orizzontali le metto una sopra l'altra, sfalsate.
+  function arrangeDuo(duo) {
+    const imgs = [...duo.querySelectorAll("img")];
+    const ready = (im) => (im.complete && im.naturalWidth ? Promise.resolve() : new Promise((ok) => { im.addEventListener("load", ok, { once: true }); im.addEventListener("error", ok, { once: true }); }));
+    Promise.all(imgs.map(ready)).then(() => {
+      const r = imgs.map((im) => (im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : 0.8));
+      if (r[0] > 1.15 && r[1] > 1.15) { duo.classList.add("stack"); return; }
+      imgs.forEach((im, i) => im.closest(".polaroid").style.setProperty("--r", Math.min(Math.max(r[i], 0.5), 1.9).toFixed(3)));
+    });
+  }
+
   let currentDay = 0;
   let soundBox = null, soundFile = null, soundSilent = false;
   function openSurprise(day, opt = {}) {
@@ -725,7 +728,8 @@
       title.textContent = d.title || (day === 24 ? "Buon Natale!" : "La sorpresa di oggi");
       if (voucher) body.append(voucherCard(voucher, day, !again || opt.play));
       const photos = media.filter((f) => f.url && f.type === "image");
-      photos.forEach((f, i) => {
+      // Foto: con un numero dispari la prima sta da sola, le altre a coppie (polaroid sparse, proporzioni vere).
+      const pol = (f, i) => {
         const fig = el("figure", "polaroid");
         fig.style.setProperty("--tilt", (i % 2 ? 2 : -2.2) + "deg");
         fig.append(el("span", "tape"));
@@ -736,8 +740,19 @@
           const pm = el("span", "postmark"); pm.innerHTML = POSTMARK; fig.append(pm);
           if (window.DECOR && DECOR.sprig) { const sp = el("span", "pol-sprig"); sp.innerHTML = DECOR.sprig(11, false); fig.append(sp); }
         }
-        body.append(fig);
-      });
+        return fig;
+      };
+      let pi = 0;
+      if (photos.length % 2) body.append(pol(photos[pi++], 0));
+      for (let k = 0; pi < photos.length; pi += 2, k++) {
+        const duo = el("div", "pol-duo" + (k % 2 ? " flip" : ""));
+        const a = pol(photos[pi], pi), b = pol(photos[pi + 1], pi + 1);
+        a.style.setProperty("--tilt", (k % 2 ? 3 : -3.5) + "deg");
+        b.style.setProperty("--tilt", (k % 2 ? -2.5 : 3) + "deg");
+        duo.append(a, b);
+        body.append(duo);
+        arrangeDuo(duo);
+      }
       if (d.message) body.append(el("p", "message", d.message));
       // Audio che parte da solo: quello scelto nell'admin (autoplay); per i giorni vecchi senza scelta, il primo.
       const audios = media.filter((f) => f.url && f.type === "audio");
@@ -760,8 +775,9 @@
         body.append(linkCard(d, media.find((f) => f.type === "link")));
       }
     }
-    const phrase = day === 24 ? LAST() : day < state.unlocked ? PAST : NEXT[day % NEXT.length];
-    body.append(el("p", "see-you", phrase));
+    // frase in fondo: solo se l'ha scritta lui nell'admin
+    const outro = hasContent && media.find((f) => f.type === "outro" && f.caption && f.caption.trim());
+    if (outro) body.append(el("p", "see-you", outro.caption.trim()));
     $("s-save").hidden = !(hasContent && d.allow_download !== false);
 
     // frecce: solo tra i giorni che può già aprire

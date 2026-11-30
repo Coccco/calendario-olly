@@ -91,6 +91,30 @@ window.POSTCARD = (() => {
     const audios = media.filter((f) => f.type === "audio").length;
     const title = (d && d.title) || (day === 24 ? "Buon Natale!" : "La sorpresa di oggi");
 
+    // una polaroid centrata in cx, col bordo alto a y; foto pw x ph
+    function pola(p, cx, y, pw, ph, rot, font, side = 26) {
+      const capH = font >= 50 ? 130 : 110, fh = ph + side + capH - 26 + 26;
+      ctx.save(); ctx.translate(cx, y + fh / 2); ctx.rotate(rot);
+      ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 26; ctx.shadowOffsetY = 12;
+      ctx.fillStyle = "#fffdf8"; ctx.fillRect(-pw / 2 - side, -fh / 2, pw + side * 2, fh); ctx.shadowColor = "transparent";
+      const top = -fh / 2 + side;
+      if (p.img) cover(ctx, p.img, -pw / 2, top, pw, ph);
+      else { ctx.fillStyle = "#e9dfcf"; ctx.fillRect(-pw / 2, top, pw, ph); ctx.fillStyle = WINE; ctx.font = `400 44px ${BODY}`; ctx.fillText(p.type === "video" ? "🎬" : "📷", 0, top + ph / 2); }
+      if (p.type === "video" && p.img) { // simbolo play sulla copertina
+        const cy = top + ph / 2;
+        ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.arc(0, cy, 60, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(-18, cy - 30); ctx.lineTo(32, cy); ctx.lineTo(-18, cy + 30); ctx.fill();
+      }
+      const tw = Math.min(180, pw * 0.4);
+      ctx.fillStyle = "rgba(225,205,160,.75)"; ctx.fillRect(-tw / 2, -fh / 2 - 22, tw, 48); // scotch
+      ctx.fillStyle = "#4a2a22"; ctx.font = `600 ${font}px ${HAND}`;
+      let cap = (p.caption || "♡").slice(0, 40);
+      while (ctx.measureText(cap).width > pw + side && cap.length > 3) cap = cap.slice(0, -2);
+      if (cap !== (p.caption || "♡").slice(0, 40)) cap += "…";
+      ctx.fillText(cap, 0, fh / 2 - (font >= 50 ? 38 : 34));
+      ctx.restore();
+    }
+
     function layout(draw) {
       let y = PAD + 90;
       ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
@@ -146,26 +170,37 @@ window.POSTCARD = (() => {
         y += th + 120;
       }
 
-      // polaroid
-      pics.forEach((p, i) => {
-        const pw = 760, ph = 620, fh = ph + 130;
-        if (draw) {
-          ctx.save(); ctx.translate(W / 2, y + fh / 2); ctx.rotate(i % 2 ? 0.03 : -0.035);
-          ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 26; ctx.shadowOffsetY = 12;
-          ctx.fillStyle = "#fffdf8"; ctx.fillRect(-pw / 2 - 26, -fh / 2, pw + 52, fh); ctx.shadowColor = "transparent";
-          if (p.img) cover(ctx, p.img, -pw / 2, -fh / 2 + 26, pw, ph);
-          else { ctx.fillStyle = "#e9dfcf"; ctx.fillRect(-pw / 2, -fh / 2 + 26, pw, ph); ctx.fillStyle = WINE; ctx.font = `400 44px ${BODY}`; ctx.fillText(p.type === "video" ? "🎬 un video per te" : "📷", 0, -fh / 2 + 26 + ph / 2); }
-          if (p.type === "video" && p.img) { // simbolo play sulla copertina
-            ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.arc(0, -fh / 2 + 26 + ph / 2, 60, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#fff"; ctx.beginPath(); const cy = -fh / 2 + 26 + ph / 2; ctx.moveTo(-18, cy - 30); ctx.lineTo(32, cy); ctx.lineTo(-18, cy + 30); ctx.fill();
+      // polaroid: con un numero dispari la prima da sola, poi a coppie (proporzioni vere, sparse)
+      const ratio = (p) => (p.img ? (p.img.naturalWidth || p.img.width) / (p.img.naturalHeight || p.img.height) : 1.2);
+      let i = 0;
+      if (pics.length % 2) {
+        const p = pics[i++], pw = 760, ph = Math.round(Math.min(Math.max(pw / ratio(p), 430), 980));
+        if (draw) pola(p, W / 2, y, pw, ph, -0.035, 50);
+        y += ph + 156 + 50;
+      }
+      for (let k = 0; i < pics.length; i += 2, k++) {
+        const p1 = pics[i], p2 = pics[i + 1], r1 = ratio(p1), r2 = ratio(p2);
+        const drop = 60;
+        if (r1 > 1.15 && r2 > 1.15) { // tutte e due orizzontali: una sopra l'altra, sfalsate
+          const pw = 660, h1 = Math.round(pw / r1), h2 = Math.round(pw / r2);
+          if (draw) {
+            pola(p1, PAD + 40 + pw / 2 + 26, y, pw, h1, -0.04, 44);
+            pola(p2, W - PAD - 40 - pw / 2 - 26, y + h1 + 136 + 4, pw, h2, 0.035, 44);
           }
-          ctx.fillStyle = "rgba(225,205,160,.75)"; ctx.fillRect(-90, -fh / 2 - 22, 180, 48); // scotch
-          ctx.fillStyle = "#4a2a22"; ctx.font = `600 50px ${HAND}`;
-          ctx.fillText((p.caption || "♡").slice(0, 40), 0, fh / 2 - 38);
-          ctx.restore();
+          y += h1 + h2 + 272 + 4 + 60;
+        } else { // affiancate, stessa altezza, la seconda più in basso e un po' sopra la prima
+          const rr1 = Math.min(Math.max(r1, 0.5), 1.9), rr2 = Math.min(Math.max(r2, 0.5), 1.9);
+          const inner = CW - 60 - 4 * 18 + 40, ph = Math.round(Math.min(inner / (rr1 + rr2), 720));
+          const w1 = Math.round(ph * rr1), w2 = Math.round(ph * rr2), tot = w1 + w2 + 4 * 18 - 40;
+          const x0 = W / 2 - tot / 2;
+          const y1 = y + (k % 2 ? drop : 0), y2 = y + (k % 2 ? 0 : drop);
+          if (draw) {
+            pola(p1, x0 + 18 + w1 / 2, y1, w1, ph, k % 2 ? 0.05 : -0.06, 40, 18);
+            pola(p2, x0 + w1 + 36 - 40 + 18 + w2 / 2, y2, w2, ph, k % 2 ? -0.04 : 0.05, 40, 18);
+          }
+          y += ph + 110 + drop + 60;
         }
-        y += fh + 50;
-      });
+      }
 
       // messaggio
       if (d && d.message) {
@@ -207,6 +242,12 @@ window.POSTCARD = (() => {
           ctx.moveTo(cx - 10, cy - 16); ctx.lineTo(cx + 16, cy); ctx.lineTo(cx - 10, cy + 16); ctx.fill();
         }
         y += lh + 20;
+      }
+      // frase finale scritta da lui
+      const outro = media.find((f) => f.type === "outro" && f.caption && f.caption.trim());
+      if (outro) {
+        y += 50; ctx.font = `italic 400 38px ${BODY}`; ctx.fillStyle = WINE;
+        for (const l of lines(ctx, outro.caption.trim(), CW - 160)) { if (draw) ctx.fillText(l, W / 2, y); y += 50; }
       }
       // firma
       y += 50;

@@ -249,6 +249,7 @@
     const v = (r.media || []).find((m) => m.type === "voucher");
     $("f-voucher").value = v?.caption || "";
     $("f-voucher-label").value = v && typeof v.label === "string" ? v.label : DEF_LABEL;
+    $("f-outro").value = (r.media || []).find((m) => m.type === "outro")?.caption || "";
     $("f-download").checked = r.allow_download !== false;
     setNotify("m", r.notify_morning);
     setNotify("e", r.notify_evening);
@@ -308,6 +309,9 @@
     const v = $("f-voucher").value.trim();
     current.media = current.media.filter((m) => m.type !== "voucher");
     if (v) current.media.push({ type: "voucher", caption: v, label: $("f-voucher-label").value.trim(), name: "buono" });
+    const outro = $("f-outro").value.trim();
+    current.media = current.media.filter((m) => m.type !== "outro");
+    if (outro) current.media.push({ type: "outro", caption: outro, name: "frase" });
   }
 
   // Anteprima del link (copertina e titolo di una playlist, un video…): la chiede al server quando il link cambia.

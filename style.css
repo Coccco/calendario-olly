@@ -837,3 +837,25 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   .cd-bulb ellipse, .cd-n.tick, .countdown { animation: none; }
 }
+
+/* ---------- due foto: polaroid sparse sul foglio, con le loro proporzioni ---------- */
+.pol-duo { display: flex; align-items: flex-start; justify-content: center; margin: 22px -6px 30px; }
+.pol-duo .polaroid {
+  flex: var(--r, 1) 1 0; min-width: 0; width: auto; margin: 0;
+  padding: 8px 8px 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 10px 22px rgba(60, 30, 20, .22);
+}
+.pol-duo .polaroid img { max-height: 52dvh; }
+.pol-duo .polaroid figcaption { margin-top: 4px; font-size: 20px; overflow-wrap: anywhere; }
+.pol-duo .polaroid .tape { width: 60px; height: 20px; top: -10px; }
+.pol-duo .polaroid + .polaroid { margin: 38px 0 0 -4%; z-index: 1; }
+.pol-duo.flip .polaroid:first-child { margin-top: 38px; }
+.pol-duo.flip .polaroid + .polaroid { margin-top: 0; }
+.pol-duo .polaroid .postmark { width: 84px; left: -18px; top: -28px; }
+.pol-duo .polaroid .pol-sprig { width: 74px; left: -26px; bottom: -34px; }
+/* due foto orizzontali: una sopra l'altra, sfalsate */
+.pol-duo.stack { flex-direction: column; align-items: stretch; margin-left: 0; margin-right: 0; }
+.pol-duo.stack .polaroid { flex: none; width: 82%; }
+.pol-duo.stack .polaroid:first-child { align-self: flex-start; margin-top: 0; }
+.pol-duo.stack .polaroid + .polaroid { align-self: flex-end; margin: 2px 0 0; }
+.pol-duo.stack .polaroid figcaption { font-size: 22px; }
+.sheet.enter .pol-duo .polaroid + .polaroid { animation-delay: .5s; }

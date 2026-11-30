@@ -103,7 +103,7 @@ window.POSTCARD = (() => {
       y += 95;
       // titolo
       ctx.font = `italic 700 72px ${SERIF}`;
-      for (const l of lines(ctx, title + " ♡", CW - 120)) { if (draw) { ctx.fillStyle = WINE; ctx.fillText(l, W / 2, y); } y += 84; }
+      for (const l of lines(ctx, title, CW - 120)) { if (draw) { ctx.fillStyle = WINE; ctx.fillText(l, W / 2, y); } y += 84; }
       // fiocco
       if (bow) { if (draw) ctx.drawImage(bow, W / 2 - 120, y - 40, 240, 160); y += 140; } else y += 20;
 

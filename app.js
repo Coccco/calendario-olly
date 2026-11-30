@@ -43,6 +43,8 @@
 
   const params = new URLSearchParams(location.search);
   const previewDate = params.get("preview");
+  // Anteprima dentro l'admin: la pagina vera, con i dati del giorno mandati dall'editor.
+  const EMBED = params.has("embed") && window.parent !== window;
 
   let lastOpened = 0;
   let state = null; // { today, unlocked, days: Map }
@@ -592,10 +594,10 @@
     } else if (audioFile && audioFile.url) {
       voice.src = audioFile.url;
       box.prepend(player(voice, audioFile.name || audioFile.url));
-      if (soundOn) voice.play().catch(() => {});
+      if (soundOn && !EMBED) voice.play().catch(() => {});
     } else {
       detachVoice();
-      chime();
+      if (!EMBED) chime();
     }
   }
 
@@ -699,7 +701,8 @@
 
   let currentDay = 0;
   let soundBox = null, soundFile = null, soundSilent = false;
-  function openSurprise(day) {
+  function openSurprise(day, opt = {}) {
+    const again = EMBED && $("surprise").open && currentDay === day;
     currentDay = day;
     soundBox = null; soundFile = null; soundSilent = false;
     const d = state.days.get(day);
@@ -720,8 +723,7 @@
       body.append(box);
     } else {
       title.textContent = d.title || (day === 24 ? "Buon Natale!" : "La sorpresa di oggi");
-      title.append(el("span", "t-heart", " ♡"));
-      if (voucher) body.append(voucherCard(voucher, day));
+      if (voucher) body.append(voucherCard(voucher, day, !again || opt.play));
       const photos = media.filter((f) => f.url && f.type === "image");
       photos.forEach((f, i) => {
         const fig = el("figure", "polaroid");
@@ -769,11 +771,12 @@
 
     const dlg = $("surprise");
     const sheetEl = dlg.querySelector(".sheet");
-    sheetEl.classList.remove("enter"); void sheetEl.offsetWidth; sheetEl.classList.add("enter");
+    if (!again) { sheetEl.classList.remove("enter"); void sheetEl.offsetWidth; sheetEl.classList.add("enter"); }
     sheetEl.classList.toggle("xmas", day === 24 && !!hasContent);
     lastOpened = day;
     if (!dlg.open) { dlg.showModal(); startSnow(); }
     playDaySound(soundFile, soundBox, soundSilent);
+    if (again) return;
     dlg.scrollTop = 0;
     dlg.querySelector(".sheet").scrollTop = 0;
   }
@@ -835,8 +838,8 @@
   }
 
   // Buono: busta che si apre e biglietto con intestazione modificabile (vuota = nessuna intestazione)
-  function voucherCard(f, day) {
-    const wrap = el("div", "voucher play");
+  function voucherCard(f, day, play = true) {
+    const wrap = el("div", "voucher" + (play ? " play" : ""));
     const ticket = el("div", "ticket");
     const paper = el("div", "t-paper");
     const main = el("div", "t-main");
@@ -852,6 +855,7 @@
   }
 
   function goTo(day) {
+    if (EMBED) return;
     if (day < 1 || day > state.unlocked || day > 24) return;
     unlockAudio();
     const sheet = $("surprise").querySelector(".sheet");
@@ -866,10 +870,11 @@
 
 
   const dlg = $("surprise");
-  dlg.querySelector(".close").addEventListener("click", () => dlg.close());
+  dlg.querySelector(".close").addEventListener("click", () => { if (!EMBED) dlg.close(); });
+  dlg.addEventListener("cancel", (e) => { if (EMBED) e.preventDefault(); });
   $("s-prev").addEventListener("click", () => goTo(currentDay - 1));
   $("s-next").addEventListener("click", () => goTo(currentDay + 1));
-  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener("click", (e) => { if (e.target === dlg && !EMBED) dlg.close(); });
   // scorri col dito a destra/sinistra per cambiare giorno
   let touch = null;
   dlg.addEventListener("touchstart", (e) => { const t = e.touches[0]; touch = { x: t.clientX, y: t.clientY }; }, { passive: true });
@@ -1016,5 +1021,26 @@
     });
   }
 
-  if (previewDate) startPreview();
+  // ---------- anteprima dentro l'editor dell'admin ----------
+  function startEmbed() {
+    document.documentElement.classList.add("embed");
+    $("intro").hidden = true;
+    $("calendar").hidden = false;
+    document.body.classList.add("in-calendar");
+    window.addEventListener("message", (e) => {
+      if (e.origin !== location.origin || e.source !== window.parent) return;
+      const m = e.data;
+      if (m && m.type === "avvento-anteprima-stop") { $("surprise").querySelectorAll("video, audio").forEach((x) => x.pause()); return stopVoice(); }
+      if (!m || m.type !== "avvento-anteprima" || !m.day) return;
+      const d = m.day;
+      if (m.names) { names.her = m.names.her || names.her; names.sign = m.names.sign || names.sign; }
+      state = { today: `2026-12-${String(d.day).padStart(2, "0")}`, unlocked: d.day, days: new Map([[d.day, d]]) };
+      if (!$("surprise").open || currentDay !== d.day) { try { render(); } catch {} }
+      openSurprise(d.day, { play: !!m.play });
+    });
+    window.parent.postMessage({ type: "avvento-anteprima-pronta" }, location.origin);
+  }
+
+  if (EMBED) startEmbed();
+  else if (previewDate) startPreview();
 })();

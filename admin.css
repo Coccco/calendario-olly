@@ -269,7 +269,9 @@ body:has(#panel:not([hidden])) { background: linear-gradient(#1a3a29 0, #e9dfcd 
 .chips button { padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 14px; }
 
 /* anteprima */
-.pv { border-radius: 14px; padding: 10px; background: #1b3a2a; }
+.pv { border-radius: 14px; padding: 0; background: none; }
+.pv-phone { position: relative; overflow: hidden; width: 100%; max-width: 390px; margin: 0 auto; border-radius: 22px; background: #10261b; box-shadow: 0 0 0 5px #0d1d15, 0 10px 24px rgba(0, 0, 0, .25); }
+.pv-phone iframe { position: absolute; top: 0; left: 0; width: 390px; height: 780px; border: 0; transform-origin: 0 0; background: #10261b; }
 .pv-sheet { position: relative; padding: 18px 14px 20px; text-align: center; color: var(--wine); border-radius: 6px;
   background: radial-gradient(ellipse at 30% 10%, #fffaf0, #f1e4c9 70%); box-shadow: 0 6px 16px rgba(0, 0, 0, .3); }
 .pv-date { margin: 0; font-family: "Playfair Display", Georgia, serif; font-size: 13px; letter-spacing: .24em; text-transform: uppercase; }

@@ -488,63 +488,66 @@
   }
 
   // ---------- anteprima dal vivo ----------
-  function voucherNode(f, day, play) {
-    const wrap = el("div", "voucher" + (play ? " play" : ""));
-    wrap.style.setProperty("--v-delay", ".1s");
-    const ticket = el("div", "ticket"), paper = el("div", "t-paper"), main = el("div", "t-main");
-    const label = typeof f.label === "string" ? f.label : DEF_LABEL;
-    if (label.trim()) main.append(el("span", "v-small", label.trim()));
-    main.append(el("strong", "", f.caption || "una sorpresa"), el("i", "", "♡"));
-    paper.append(main);
-    ticket.append(paper);
-    const seal = el("span", "v-seal");
-    seal.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5 15.6 3 12.3 3 9.3 3 6.6 5.1 4.6 7.6 4.6c1.9 0 3.4 1 4.4 2.6 1-1.6 2.5-2.6 4.4-2.6C18.9 4.6 21 6.6 21 9.3c0 3-2 6.3-9 11.2z" fill="#7a0d15"/></svg>';
-    wrap.append(el("span", "v-mat"), ticket, seal);
-    return wrap;
+  // È la pagina vera di lei (index.html) dentro un riquadro a misura di telefono:
+  // le passo il giorno così com'è nell'editor e lei lo disegna con lo stesso codice.
+  const PV_W = 390, PV_H = 780;
+  let pvFrame = null, pvBox = null, pvReady = false, pvPlay = false, pvT = null;
+
+  function pvData() {
+    const d = current;
+    return {
+      day: d.day, title: d.title || "", message: d.message || "",
+      link_url: d.link_url || "", link_label: d.link_label || "", allow_download: d.allow_download !== false,
+      media: (d.media || []).map((m) => ({
+        type: m.type, name: m.name, caption: m.caption ?? "", url: m.path ? thumbs.get(m.path) ?? null : null,
+        ...(typeof m.label === "string" ? { label: m.label } : {}),
+        ...(typeof m.autoplay === "boolean" ? { autoplay: m.autoplay } : {}),
+        ...(m.type === "link" ? { title: m.title ?? "", image: m.image ?? "", provider: m.provider ?? "", href: m.href ?? "" } : {}),
+      })),
+    };
+  }
+
+  function fitPreview() {
+    if (!pvBox) return;
+    const w = pvBox.clientWidth || PV_W;
+    const k = w / PV_W;
+    pvFrame.style.transform = `scale(${k})`;
+    pvBox.style.height = Math.round(PV_H * k) + "px";
+  }
+
+  function mountPreview() {
+    const pv = $("pv");
+    pv.textContent = "";
+    pvBox = el("div", "pv-phone");
+    pvFrame = document.createElement("iframe");
+    pvFrame.title = "Anteprima: quello che vede lei";
+    pvFrame.src = `index.html?embed=1${cal.slug === "olly" ? "" : "&c=" + encodeURIComponent(cal.slug)}`;
+    pvBox.append(pvFrame);
+    pv.append(pvBox);
+    if (window.ResizeObserver) new ResizeObserver(fitPreview).observe(pvBox);
+    fitPreview();
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !pvFrame || e.source !== pvFrame.contentWindow) return;
+    if (e.data && e.data.type === "avvento-anteprima-pronta") { pvReady = true; sendPreview(); }
+  });
+
+  function sendPreview() {
+    if (!pvReady || !current) return;
+    pvFrame.contentWindow.postMessage({
+      type: "avvento-anteprima", day: pvData(), play: pvPlay,
+      names: { her: cal.her_name || "", sign: cal.signature || "" },
+    }, location.origin);
+    pvPlay = false;
   }
 
   function renderPreview(play) {
-    const pv = $("pv");
-    const d = current, media = d.media || [];
-    pv.textContent = "";
-    const sheet = el("div", "pv-sheet");
-    sheet.append(el("p", "pv-date", `${d.day} dicembre`));
-    if (!isFilled(d)) {
-      sheet.append(el("p", "pv-empty", "Ancora vuota: inizia da un titolo, una foto o un vocale ✨"));
-      return pv.append(sheet);
-    }
-    const h = el("h4", "pv-title", d.title || (d.day === 24 ? "Buon Natale!" : "La sorpresa di oggi"));
-    h.append(el("span", "", " ♡"));
-    sheet.append(h);
-    if (window.DECOR) { const bw = el("span", "pv-bow"); bw.innerHTML = DECOR.bow(); sheet.append(bw); }
-    const v = media.find((m) => m.type === "voucher");
-    if (v) sheet.append(voucherNode(v, d.day, play));
-    media.filter((m) => m.type === "image").forEach((m, i) => {
-      const fig = el("figure", "pv-pol");
-      fig.style.setProperty("--tilt", (i % 2 ? 2 : -2) + "deg");
-      const ph = el("span", "ph");
-      if (thumbs.get(m.path)) ph.style.backgroundImage = `url("${thumbs.get(m.path)}")`;
-      fig.append(ph, el("figcaption", "", m.caption || "♡"));
-      sheet.append(fig);
-    });
-    if (d.message) sheet.append(el("p", "pv-msg", d.message));
-    const extra = [];
-    const aud = media.filter((m) => m.type === "audio").length, vid = media.filter((m) => m.type === "video").length;
-    if (aud) extra.push(`🎧 ${aud === 1 ? "vocale" : aud + " audio"}${autoAudio(media) ? " (uno parte da solo)" : " (lei preme ▶)"}`.replace("vocale (uno parte", "vocale (parte"));
-    if (vid) extra.push(`🎬 ${vid === 1 ? "video" : vid + " video"}`);
-    if (extra.length) sheet.append(el("p", "pv-extra", extra.join("  ·  ")));
-    if (d.link_url) {
-      const li = media.find((m) => m.type === "link" && m.href === d.link_url);
-      const card = el("span", "pv-lcard");
-      if (li && li.image) { const im = document.createElement("img"); im.src = li.image; im.alt = ""; im.referrerPolicy = "no-referrer"; card.append(im); }
-      const t = el("span", "pv-lt");
-      t.append(el("small", "", (li && li.provider) || "Link"), el("b", "", d.link_label || (li && li.title) || "Apri il link ✨"));
-      card.append(t, el("i", "", "▶"));
-      sheet.append(card);
-      if (li && !li.image && /spotify|youtu/i.test(d.link_url)) sheet.append(el("p", "pv-note", "Niente copertina: Spotify/YouTube non la danno per le playlist private. Rendila pubblica e riapri la casella."));
-    }
-    if (d.allow_download !== false) sheet.append(el("span", "pv-save", "⬇ Salva la cartolina"));
-    pv.append(sheet);
+    if (play) pvPlay = true;
+    if (!pvFrame) mountPreview();
+    fitPreview();
+    clearTimeout(pvT);
+    pvT = setTimeout(sendPreview, 150);
   }
 
   // ---------- file ----------
@@ -661,6 +664,7 @@
     if (ok) { recReset(); $("upload-status").textContent = `Vocale salvato ✓ ${autoAudio() && autoAudio().name === file.name ? "Parte da solo quando apre la casella." : "Lei lo ascolta premendo ▶ (puoi farlo partire da solo con l'interruttore)."}`; }
   });
   dlg.addEventListener("close", recReset);
+  dlg.addEventListener("close", () => { if (pvReady) pvFrame.contentWindow.postMessage({ type: "avvento-anteprima-stop" }, location.origin); });
   // tornando al calendario: rimetti la scheda Caselle visibile e ricarica l'elenco dal server
   dlg.addEventListener("close", () => {
     if (!document.querySelector("#panel .pane:not([hidden])")) showTab("caselle");
@@ -670,11 +674,11 @@
 
   async function renderMedia(play = false) {
     const day = current.day;
-    const need = current.media.filter((m) => m.type === "image" && m.path && !thumbs.has(m.path)).map((m) => m.path);
+    const need = current.media.filter((m) => ["image", "video", "audio"].includes(m.type) && m.path && !thumbs.has(m.path)).map((m) => m.path);
     drawMedia();
     renderPreview(play);
     if (!need.length) return;
-    const { data } = await sb.storage.from("surprises").createSignedUrls(need, 600);
+    const { data } = await sb.storage.from("surprises").createSignedUrls(need, 3600);
     if (current.day !== day) return;
     for (const s of data || []) if (s.signedUrl) thumbs.set(s.path, s.signedUrl);
     drawMedia();
@@ -692,7 +696,7 @@
       const li = document.createElement("li");
       const th = document.createElement("span");
       th.className = "thumb";
-      if (thumbs.get(m.path)) th.style.backgroundImage = `url("${thumbs.get(m.path)}")`;
+      if (m.type === "image" && thumbs.get(m.path)) th.style.backgroundImage = `url("${thumbs.get(m.path)}")`;
       else th.textContent = m.type === "video" ? "🎬" : m.type === "audio" ? "🎧" : "🖼️";
       const name = document.createElement("span");
       name.className = "name"; name.textContent = m.name;

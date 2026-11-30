@@ -129,13 +129,119 @@ window.DECOR = (() => {
     return svg + "</svg>";
   }
 
+
+  // ---------- disegni della pagina sorpresa (stile "carta e ceralacca") ----------
+  // aghi di pino lungo delle curve: [[inizio],[controllo],[fine]]
+  function needles(stems, seed, opt = {}) {
+    let r = seed;
+    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    const L = opt.len || 18, step = opt.step || 0.035;
+    let out = "", nd = [];
+    for (const [a, c, b] of stems) {
+      out += `<path d="M${a} Q${c} ${b}" fill="none" stroke="#4a3322" stroke-width="${opt.stem || 2.2}" stroke-linecap="round"/>`;
+      for (let t = 0.04; t <= 1; t += step) {
+        const x = (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0];
+        const y = (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1];
+        const dx = 2 * (1 - t) * (c[0] - a[0]) + 2 * t * (b[0] - c[0]);
+        const dy = 2 * (1 - t) * (c[1] - a[1]) + 2 * t * (b[1] - c[1]);
+        const ang = Math.atan2(dy, dx);
+        const len = L * (1 - t * 0.5) + rnd() * L * 0.25;
+        for (const side of [-1, 1]) {
+          const a2 = ang + side * (0.62 + rnd() * 0.3);
+          const col = ["#173f28", "#1f4d31", "#2a5e3d", "#356f48", "#24553a"][Math.floor(rnd() * 5)];
+          nd.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${(Math.cos(a2) * len).toFixed(1)} ${(Math.sin(a2) * len).toFixed(1)}" stroke="${col}" stroke-width="${(1.5 + rnd() * .9).toFixed(1)}" stroke-linecap="round"/>`);
+        }
+      }
+    }
+    return out + nd.join("");
+  }
+  const berry = (x, y, rr = 6) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="url(#by)"/><circle cx="${x - rr * .32}" cy="${y - rr * .36}" r="${rr * .3}" fill="#fff" fill-opacity=".6"/>`;
+  const BERRY_DEF = `<radialGradient id="by" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#e0434b"/><stop offset=".6" stop-color="#b3161f"/><stop offset="1" stop-color="#6e0a12"/></radialGradient>`;
+
+  // fiocco di raso bordeaux, grande
+  function satinBow() {
+    const g = "sb" + (++bowN);
+    const loop = `<path fill="url(#${g}a)" d="M120 54 C100 22 52 2 30 18 C12 32 30 62 70 66 C92 68 108 62 120 58Z"/>
+      <path fill="#5a0b14" fill-opacity=".55" d="M120 56 C104 44 74 36 52 40 C72 50 98 56 120 60Z"/>
+      <path fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round" d="M38 18 C58 10 88 22 110 44"/>
+      <path fill="none" stroke="#3e0710" stroke-opacity=".35" stroke-width="1.4" d="M34 50 C50 58 76 60 100 56"/>`;
+    const tail = `<path fill="url(#${g}b)" d="M112 60 C104 78 90 98 70 122 L84 118 L88 132 C106 106 118 84 126 62Z"/>
+      <path fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2" d="M114 66 C106 84 96 100 82 116"/>`;
+    return `<svg viewBox="0 0 240 136" aria-hidden="true"><defs>
+      <linearGradient id="${g}a" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#b3283a"/><stop offset=".45" stop-color="#8a1526"/><stop offset="1" stop-color="#5a0b14"/></linearGradient>
+      <linearGradient id="${g}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a1220"/><stop offset=".5" stop-color="#a42133"/><stop offset="1" stop-color="#5a0b14"/></linearGradient>
+      <radialGradient id="${g}k" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#b8303f"/><stop offset="1" stop-color="#5e0b15"/></radialGradient></defs>
+      ${tail}<g transform="matrix(-1 0 0 1 240 0)">${tail}</g>
+      ${loop}<g transform="matrix(-1 0 0 1 240 0)">${loop}</g>
+      <rect x="106" y="42" width="28" height="26" rx="10" fill="url(#${g}k)"/>
+      <path d="M110 48 Q120 44 130 48" stroke="#fff" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  // rametti di pino con bacche e lucine (angolo in alto a sinistra)
+  function cornerSprig() {
+    let svg = `<svg viewBox="0 0 200 200" aria-hidden="true"><defs>${BERRY_DEF}<radialGradient id="cl"><stop offset="0" stop-color="#fff8dc"/><stop offset=".3" stop-color="#ffd47a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb44a" stop-opacity="0"/></radialGradient></defs>`;
+    svg += needles([[[-6, 30], [80, 30], [196, 60]], [[-4, 40], [30, 110], [56, 196]], [[0, 34], [60, 60], [120, 120]], [[8, 0], [40, 10], [96, 2]], [[-4, 36], [20, 70], [16, 130]]], 11, { len: 22, step: .03 });
+    svg += [[58, 64, 7], [70, 58, 6.5], [66, 74, 6.5], [52, 78, 6], [78, 70, 5.5], [40, 92, 5.5], [48, 100, 5]].map(([x, y, rr]) => berry(x, y, rr)).join("");
+    svg += `<path d="M2 18 Q40 50 70 34 T150 46 T196 70" fill="none" stroke="#3a2e1c" stroke-width="1"/>`;
+    [[14, 28], [40, 40], [64, 36], [92, 32], [120, 40], [146, 46], [172, 58], [20, 70]].forEach(([x, y], i) => {
+      svg += `<g class="light" style="animation-delay:${(i * .41) % 2}s"><circle cx="${x}" cy="${y}" r="9" fill="url(#cl)"/><circle cx="${x}" cy="${y}" r="2.2" fill="#fff6cf"/></g>`;
+    });
+    return svg + "</svg>";
+  }
+
+  // francobollo con l'albero
+  function stamp() {
+    const g = "st" + (++bowN);
+    let holes = "";
+    for (let x = 0; x <= 80; x += 8) holes += `<circle cx="${x}" cy="0" r="3.2"/><circle cx="${x}" cy="100" r="3.2"/>`;
+    for (let y = 8; y < 100; y += 8.33) holes += `<circle cx="0" cy="${y.toFixed(1)}" r="3.2"/><circle cx="80" cy="${y.toFixed(1)}" r="3.2"/>`;
+    let tree = "";
+    for (let i = 0; i < 7; i++) {
+      const y = 22 + i * 8.6, w = 6 + i * 3.6;
+      tree += `<path d="M40 ${y - 6} L${40 - w} ${y + 6} Q40 ${y + 2} ${40 + w} ${y + 6}Z"/>`;
+    }
+    return `<svg viewBox="0 0 80 100" aria-hidden="true"><defs><mask id="${g}"><rect width="80" height="100" fill="#fff"/><g fill="#000">${holes}</g></mask>
+      <radialGradient id="${g}p" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#f6e7cc"/><stop offset="1" stop-color="#e5c9a0"/></radialGradient></defs>
+      <rect width="80" height="100" fill="#fbf4e6" mask="url(#${g})"/>
+      <rect x="8" y="8" width="64" height="84" fill="url(#${g}p)" stroke="#b0434b" stroke-width="1"/>
+      <g fill="#a3232e" stroke="#8a1a24" stroke-width=".6">${tree}</g>
+      <rect x="37.5" y="80" width="5" height="7" fill="#8a1a24"/>
+      <path d="M40 12 l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z" fill="#a3232e"/>
+    </svg>`;
+  }
+
+  // spago bianco e rosso con ceralacca a cuore e rametto (in fondo al bigliettino)
+  function sealTie() {
+    const g = "wx" + (++bowN);
+    let blob = "";
+    for (let i = 0; i <= 24; i++) {
+      const a = (i / 24) * Math.PI * 2, rr = 34 + Math.sin(i * 2.7) * 2.2 + (i % 3 ? 0 : 1.6);
+      blob += (i ? "L" : "M") + (120 + Math.cos(a) * rr).toFixed(1) + " " + (56 + Math.sin(a) * rr).toFixed(1);
+    }
+    const tw = (d) => `<path d="${d}" fill="none" stroke="#fbf6ee" stroke-width="3.4" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#b3222a" stroke-width="3.4" stroke-dasharray="4 4"/>`;
+    return `<svg viewBox="0 0 240 112" aria-hidden="true"><defs>${BERRY_DEF}
+      <radialGradient id="${g}" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#c2333c"/><stop offset=".55" stop-color="#8e1520"/><stop offset="1" stop-color="#5a0a12"/></radialGradient>
+      <radialGradient id="${g}i" cx=".6" cy=".65" r=".7"><stop offset="0" stop-color="#9c1a25"/><stop offset="1" stop-color="#6c0d17"/></radialGradient></defs>
+      ${tw("M100 46 C78 22 56 18 58 34 C60 48 86 48 104 52")}
+      ${tw("M104 60 C90 76 82 92 70 110")}
+      <g transform="translate(150 50) rotate(-18)">${needles([[[0, 0], [30, -10], [72, -26]], [[0, 4], [36, 14], [70, 34]], [[4, 0], [26, -2], [48, 6]]], 21, { len: 15, step: .045, stem: 1.8 })}</g>
+      ${berry(164, 40, 5.5)}${berry(174, 50, 5)}${berry(162, 56, 5)}${berry(178, 34, 4.2)}
+      <path d="${blob}Z" fill="url(#${g})" filter="drop-shadow(0 3px 3px rgba(0,0,0,.35))"/>
+      <circle cx="120" cy="56" r="23" fill="url(#${g}i)" stroke="#5a0a12" stroke-opacity=".5" stroke-width="1.5"/>
+      <circle cx="120" cy="56" r="23" fill="none" stroke="#d4545c" stroke-opacity=".35" stroke-width="1" transform="translate(-.8 -.8)"/>
+      <path d="M120 67 C110 60 106 54 106 50 C106 46 109 43 113 43 C116 43 118.5 45 120 47.5 C121.5 45 124 43 127 43 C131 43 134 46 134 50 C134 54 130 60 120 67Z" fill="#7a1019" stroke="#d24f58" stroke-opacity=".6" stroke-width="1.2"/>
+      <path d="M96 40 Q104 32 116 31" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>`;
+  }
+
   function mount() {
-    document.querySelectorAll("[data-sprig]").forEach((n) => (n.innerHTML = sprig(5)));
-    document.querySelectorAll("[data-bow]").forEach((n) => (n.innerHTML = bow()));
+    document.querySelectorAll("[data-sprig]").forEach((n) => (n.innerHTML = cornerSprig()));
+    document.querySelectorAll("[data-bow]").forEach((n) => (n.innerHTML = n.classList.contains("paper-bow") ? satinBow() : bow()));
     document.querySelectorAll("[data-heart]").forEach((n) => (n.innerHTML = HEART));
     document.querySelectorAll("[data-holly]").forEach((n) => (n.innerHTML = icon("holly") + icon("sprig")));
     document.querySelectorAll(".branch").forEach((n, i) => (n.innerHTML = branch(7 + i * 13)));
   }
 
-  return { icon, mount, bow, sprig };
+  return { icon, mount, bow, sprig, satinBow, cornerSprig, stamp, sealTie };
 })();

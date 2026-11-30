@@ -587,8 +587,7 @@
       box.prepend(player(voice, audioFile.name || audioFile.url));
       if (soundOn && !EMBED) voice.play().catch(() => {});
     } else {
-      detachVoice();
-      if (!EMBED) chime();
+      detachVoice(); // niente campanellini all'apertura
     }
   }
 
@@ -736,24 +735,43 @@
         const img = document.createElement("img");
         img.alt = f.caption || ""; img.src = f.url; img.decoding = "async";
         fig.append(img, el("figcaption", "", f.caption ? f.caption + " ♡" : "♡"));
-        if (i === 0) {
-          const pm = el("span", "postmark"); pm.innerHTML = POSTMARK; fig.append(pm);
-          if (window.DECOR && DECOR.sprig) { const sp = el("span", "pol-sprig"); sp.innerHTML = DECOR.sprig(11, false); fig.append(sp); }
-        }
         return fig;
       };
+      // timbro postale e francobollo con l'albero, accanto alla prima foto
+      const stampOn = (box) => {
+        const pm = el("span", "postmark"); pm.innerHTML = POSTMARK;
+        const st = el("span", "stamp");
+        if (window.DECOR && DECOR.stamp) st.innerHTML = DECOR.stamp();
+        box.append(pm, st);
+      };
       let pi = 0;
-      if (photos.length % 2) body.append(pol(photos[pi++], 0));
+      if (photos.length % 2) {
+        // la prima foto da sola: polaroid inclinata con il cartoncino rosso dietro
+        const lead = el("div", "pol-lead");
+        lead.append(el("span", "pol-card"), pol(photos[pi++], 0));
+        stampOn(lead);
+        body.append(lead);
+      }
       for (let k = 0; pi < photos.length; pi += 2, k++) {
         const duo = el("div", "pol-duo" + (k % 2 ? " flip" : ""));
         const a = pol(photos[pi], pi), b = pol(photos[pi + 1], pi + 1);
         a.style.setProperty("--tilt", (k % 2 ? 3 : -3.5) + "deg");
         b.style.setProperty("--tilt", (k % 2 ? -2.5 : 3) + "deg");
         duo.append(a, b);
+        if (pi === 0) stampOn(duo);
         body.append(duo);
         arrangeDuo(duo);
       }
-      if (d.message) body.append(el("p", "message", d.message));
+      if (d.message) {
+        // il messaggio su un bigliettino di carta strappata, chiuso con spago e ceralacca
+        const note = el("div", "note");
+        note.append(el("span", "note-bg"), el("p", "message", d.message));
+        if (window.DECOR && DECOR.sealTie) {
+          const tie = el("div", "note-tie"); tie.innerHTML = DECOR.sealTie();
+          note.append(tie);
+        }
+        body.append(note);
+      }
       // Audio che parte da solo: quello scelto nell'admin (autoplay); per i giorni vecchi senza scelta, il primo.
       const audios = media.filter((f) => f.url && f.type === "audio");
       const chosen = audios.some((f) => typeof f.autoplay === "boolean");

@@ -765,6 +765,8 @@
       if (d.message) {
         // il messaggio su un bigliettino di carta strappata, chiuso con spago e ceralacca
         const note = el("div", "note");
+        if (d.message.length > 600) note.classList.add("long");
+        if (d.message.length > 5000) note.classList.add("xlong");
         note.append(el("span", "note-bg"), el("p", "message", d.message));
         if (window.DECOR && DECOR.sealTie) {
           const tie = el("div", "note-tie"); tie.innerHTML = DECOR.sealTie();

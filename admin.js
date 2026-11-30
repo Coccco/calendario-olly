@@ -254,7 +254,7 @@
     $("f-download").checked = r.allow_download !== false;
     setNotify("m", r.notify_morning);
     setNotify("e", r.notify_evening);
-    $("f-count").textContent = `${$("f-message").value.length} / 2000`;
+    $("f-count").textContent = `${$("f-message").value.length} / 20000`;
   }
 
   function openEditor(day) {
@@ -360,7 +360,7 @@
     readForm();
     renderPreview(false);
     updateDots();
-    $("f-count").textContent = `${$("f-message").value.length} / 2000`;
+    $("f-count").textContent = `${$("f-message").value.length} / 20000`;
     clearTimeout(autoT);
     if (snapshot() === saved) return setAuto("Salvataggio automatico ✓");
     setAuto("Modifiche non salvate…", "wait");

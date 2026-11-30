@@ -905,7 +905,10 @@ body::before {
 .pol-duo:has(> .stamp) { margin-top: 44px; }
 
 /* il messaggio: bigliettino di carta strappata, con spago e ceralacca */
-.note { position: relative; margin: 8px -4px 6px; padding: 30px 16px 0; transform: rotate(-.8deg); }
+.note { --rot: -.8deg; position: relative; margin: 8px -4px 6px; padding: 30px 16px 0; transform: rotate(var(--rot)); }
+/* messaggi lunghi: il bigliettino resta dritto (inclinato, su migliaia di pixel scivolerebbe di lato) */
+.note.long { --rot: 0deg; }
+.note.xlong .note-bg { filter: none; }
 .pol-lead + .note, .pol-duo + .note { margin-top: -34px; padding-top: 56px; }
 .note-bg {
   position: absolute; inset: 0 0 18px; z-index: 0; pointer-events: none;
@@ -931,7 +934,7 @@ body::before {
 .sheet.enter .note .message { animation: none; }
 .sheet.enter .stamp, .sheet.enter .postmark { animation: stampIn .5s cubic-bezier(.2, 1.4, .5, 1) both .75s; }
 .sheet.enter .note-tie svg { animation: sealIn .5s cubic-bezier(.2, 1.4, .5, 1) both 1s; }
-@keyframes noteIn { from { opacity: 0; transform: translateY(12px) rotate(-.8deg); } to { opacity: 1; transform: rotate(-.8deg); } }
+@keyframes noteIn { from { opacity: 0; transform: translateY(12px) rotate(var(--rot)); } to { opacity: 1; transform: rotate(var(--rot)); } }
 @keyframes stampIn { from { opacity: 0; scale: 1.8; } to { opacity: 1; scale: 1; } }
 @keyframes sealIn { from { opacity: 0; scale: 1.6; } to { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .paper-sprig .light, .surprise[open] .paper-bow { animation: none !important; } }

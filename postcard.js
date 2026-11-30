@@ -204,9 +204,10 @@ window.POSTCARD = (() => {
 
       // messaggio
       if (d && d.message) {
-        ctx.font = `400 42px ${BODY}`; ctx.fillStyle = INK;
+        ctx.font = `400 ${mf}px ${BODY}`; ctx.fillStyle = INK;
         y += 20;
-        for (const l of lines(ctx, d.message, CW - 140)) { if (draw) ctx.fillText(l, W / 2, y); y += 58; }
+        const lh = Math.round(mf * 1.38);
+        for (const l of lines(ctx, d.message, CW - 140)) { if (draw) ctx.fillText(l, W / 2, y); y += lh; }
       }
       // audio e link
       const extra = [];
@@ -265,7 +266,12 @@ window.POSTCARD = (() => {
     }
 
     c.width = W; c.height = 10;
-    const H = Math.max(1350, Math.ceil(layout(false)));
+    // messaggi lunghissimi: rimpicciolisco il testo finché la cartolina resta sotto
+    // l'altezza massima che i telefoni (iPhone) riescono a disegnare
+    const MAXH = 14000;
+    let mf = 42, need = layout(false);
+    while (need > MAXH && mf > 16) { mf -= 2; need = layout(false); }
+    const H = Math.min(MAXH, Math.max(1350, Math.ceil(need)));
     c.width = W; c.height = H;
 
     // sfondo verde con neve

@@ -221,7 +221,7 @@
     btn.type = "button";
     const note = el("p", "notify-note");
     box.append(btn, note);
-    document.querySelector(".cal-head").append(box);
+    $("grid").after(box); // in fondo, sotto le caselle
 
     const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
     const done = () => { btn.hidden = true; note.textContent = "🔔 Notifiche attive: ti avviso alle 8 quando c'è una nuova casella."; };
@@ -308,7 +308,7 @@
           t.append(tag);
         }
         if (isLockedDay(day)) {
-          const pz = el("span", "puzzle-badge"); pz.innerHTML = PUZZLE; pz.title = "Sorpresa con sfida";
+          const pz = el("span", "puzzle-badge"); pz.innerHTML = PADLOCK;
           t.append(pz);
         }
         if (day === todayNum) {
@@ -321,7 +321,7 @@
       grid.appendChild(t);
     });
 
-    $("status").textContent = statusText(today, unlocked, seen);
+    renderStatus(today, unlocked, seen);
     // Prima del 1° dicembre: caselle sfocate con un lucchetto sopra.
     grid.classList.toggle("waiting", unlocked === 0);
     let lock = $("wait-lock");
@@ -427,6 +427,23 @@
     });
   }
 
+  // Contatore: anello che si riempie + 24 pallini (pieni = aperte, bordati = da aprire, spenti = ancora chiuse)
+  function renderStatus(today, unlocked, seen) {
+    const box = $("status").closest(".status");
+    if (!(unlocked > 0)) {
+      box.classList.remove("tally");
+      $("status").textContent = statusText(today, unlocked, seen);
+      return;
+    }
+    const n = [...seen].filter((d) => d <= unlocked).length;
+    box.classList.add("tally");
+    const r = 21, c = 2 * Math.PI * r;
+    const dots = Array.from({ length: 24 }, (_, i) => `<i class="${seen.has(i + 1) && i + 1 <= unlocked ? "on" : i + 1 <= unlocked ? "ready" : ""}"></i>`).join("");
+    $("status").innerHTML =
+      `<span class="t-ring"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="${r}" class="t-bg"/><circle cx="25" cy="25" r="${r}" class="t-fg" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - n / 24)}"/></svg><b>${n}</b></span>` +
+      `<span class="t-txt"><span class="t-lbl">sorprese aperte</span><span class="t-dots">${dots}</span></span>`;
+    box.setAttribute("aria-label", `${n} di 24 sorprese aperte`);
+  }
   function statusText(today, unlocked, seen) {
     if (unlocked > 0) {
       const n = [...seen].filter((d) => d <= unlocked).length;
@@ -941,7 +958,11 @@
   // ---------- sorpresa con sfida ----------
   // Finché non è sbloccata il server manda solo il testo della sfida: il contenuto vero non arriva.
   // Si sblocca con il codice che le dà lui, oppure lui la sblocca dall'admin.
-  const PUZZLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h3.2a2.3 2.3 0 1 1 4.6 0H16v3.2a2.3 2.3 0 1 1 0 4.6V18h-3.2a2.3 2.3 0 1 0-4.6 0H5v-3.2a2.3 2.3 0 1 0 0-4.6z"/></svg>';
+  // lucchetto con l'archetto separato: si apre quando lei indovina il codice
+  const PADLOCK = '<svg viewBox="0 0 48 56" aria-hidden="true"><defs><linearGradient id="lkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".55" stop-color="#e2b35c"/><stop offset="1" stop-color="#b9842f"/></linearGradient></defs>' +
+    '<path class="lk-shackle" d="M14 27V17.5a10 10 0 0 1 20 0V27" fill="none" stroke="#e9c77d" stroke-width="5.5" stroke-linecap="round"/>' +
+    '<rect x="6.5" y="24" width="35" height="29" rx="7.5" fill="url(#lkg)" stroke="#9c6d22" stroke-width="1.2"/>' +
+    '<path d="M24 33.5a3.6 3.6 0 0 0-1.9 6.7l-.9 5.3h5.6l-.9-5.3a3.6 3.6 0 0 0-1.9-6.7z" fill="#6e1219"/></svg>';
   let embedChallenge = null; // anteprima nell'admin: { code, full }
   function isLockedDay(day) { const d = state && state.days.get(day); return !!(d && d.locked); }
 
@@ -949,7 +970,7 @@
     const ui = ch.ui || {};
     const t = (k) => (typeof ui[k] === "string" ? ui[k].trim() : "");
     const box = el("div", "challenge");
-    const ico = el("div", "ch-ico"); ico.innerHTML = PUZZLE;
+    const ico = el("div", "ch-ico"); ico.innerHTML = PADLOCK;
     box.append(ico);
     const text = (ch.text || "").trim();
     if (text) {
@@ -978,9 +999,11 @@
         let res = null;
         try { res = await tryUnlock(day, answer); } catch { res = { ok: false, reason: "rete" }; }
         btn.disabled = false; btn.textContent = btnText;
-        if (res.ok) return onUnlocked(day, res.day, input);
+        if (res.ok) return onUnlocked(day, res.day, ico);
         err.textContent = res.reason === "rete" ? "Il calendario non risponde. Riprova tra un attimo." : t("error");
         input.classList.add("wrong");
+        ico.classList.remove("nope"); void ico.offsetWidth; ico.classList.add("nope");
+        if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
         f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
         input.select();
         if (err.textContent) err.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -1008,15 +1031,18 @@
     return res.json();
   }
 
-  function onUnlocked(day, full, from) {
+  function onUnlocked(day, full, ico) {
     state.days.set(day, full);
     const dlg = $("surprise");
-    burst(from.getBoundingClientRect(), 34, dlg);
+    ico.scrollIntoView({ block: "center", behavior: "smooth" });
+    ico.classList.add("open");
+    ico.closest(".challenge")?.classList.add("solved");
+    setTimeout(() => burst(ico.getBoundingClientRect(), 40, dlg), 450);
     setTimeout(() => {
       unlockAudio();
       openSurprise(day, { play: true });
       if (!EMBED) markSeen(day);
-    }, 650);
+    }, 1500);
   }
 
   let currentDay = 0;

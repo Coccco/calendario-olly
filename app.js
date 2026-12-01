@@ -946,22 +946,30 @@
   function isLockedDay(day) { const d = state && state.days.get(day); return !!(d && d.locked); }
 
   function challengeView(day, ch) {
+    const ui = ch.ui || {};
+    const t = (k) => (typeof ui[k] === "string" ? ui[k].trim() : "");
     const box = el("div", "challenge");
     const ico = el("div", "ch-ico"); ico.innerHTML = PUZZLE;
     box.append(ico);
-    const note = el("div", "note ch-note");
-    const text = (ch.text || "").trim() || "Questa sorpresa è chiusa con una sfida. Superala e si apre ✨";
-    note.append(el("span", "note-bg"), el("p", "message", text));
-    box.append(note);
-    const who = names.sign || "lui";
+    const text = (ch.text || "").trim();
+    if (text) {
+      const note = el("div", "note ch-note");
+      note.append(el("span", "note-bg"), el("p", "message", text));
+      box.append(note);
+    }
     if (ch.has_code) {
       const f = document.createElement("form");
       f.className = "ch-form";
-      f.innerHTML = '<label class="ch-label">Ce l\'hai fatta? Scrivi il codice che ti dà ' + "<b></b></label>" +
-        '<div class="ch-row"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Codice segreto" required><button type="submit">Sblocca</button></div>' +
+      f.innerHTML = '<label class="ch-label"></label>' +
+        '<div class="ch-row"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" required><button type="submit"></button></div>' +
         '<p class="ch-err" role="alert"></p>';
-      f.querySelector("b").textContent = who;
+      const label = f.querySelector(".ch-label");
+      if (t("label")) label.textContent = t("label"); else label.remove();
       const input = f.querySelector("input"), btn = f.querySelector("button"), err = f.querySelector(".ch-err");
+      input.placeholder = t("placeholder");
+      if (t("label")) input.setAttribute("aria-label", t("label"));
+      const btnText = t("button") || "Sblocca";
+      btn.textContent = btnText;
       f.addEventListener("submit", async (e) => {
         e.preventDefault();
         const answer = input.value.trim();
@@ -969,17 +977,18 @@
         btn.disabled = true; err.textContent = ""; btn.textContent = "…";
         let res = null;
         try { res = await tryUnlock(day, answer); } catch { res = { ok: false, reason: "rete" }; }
-        btn.disabled = false; btn.textContent = "Sblocca";
+        btn.disabled = false; btn.textContent = btnText;
         if (res.ok) return onUnlocked(day, res.day, input);
-        err.textContent = res.reason === "codice" ? "Mmh, non è questo. Riprova 🙈"
-          : res.reason === "solo-lui" ? `Questa la sblocca ${who} 🤫`
-          : "Il calendario non risponde. Riprova tra un attimo.";
+        err.textContent = res.reason === "rete" ? "Il calendario non risponde. Riprova tra un attimo." : t("error");
+        input.classList.add("wrong");
         f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
         input.select();
+        if (err.textContent) err.scrollIntoView({ block: "nearest", behavior: "smooth" });
       });
+      input.addEventListener("input", () => input.classList.remove("wrong"));
       box.append(f);
-    } else {
-      box.append(el("p", "ch-wait", `Quando hai finito, ${who} la sblocca per te ✨`));
+    } else if (t("wait")) {
+      box.append(el("p", "ch-wait", t("wait")));
     }
     return box;
   }
@@ -1003,7 +1012,6 @@
     state.days.set(day, full);
     const dlg = $("surprise");
     burst(from.getBoundingClientRect(), 34, dlg);
-    toast("Sfida superata! 🎉");
     setTimeout(() => {
       unlockAudio();
       openSurprise(day, { play: true });
@@ -1028,7 +1036,8 @@
     const locked = !!(d && d.locked);
     const hasContent = !locked && d && (d.title || d.message || d.link_url || media.length);
     if (locked) {
-      title.textContent = "Prima, una piccola sfida";
+      // tutti i testi li scrive lui nell'admin: se un campo è vuoto, non compare niente
+      title.textContent = ((d.challenge && d.challenge.ui && d.challenge.ui.title) || "").trim();
       body.append(challengeView(day, d.challenge || {}));
     } else if (!hasContent) {
       const [emoji, t] = EMPTY[day % EMPTY.length];
@@ -1398,7 +1407,7 @@
       embedChallenge = null;
       if (m.challenge) {
         embedChallenge = { code: (m.challenge.code || "").trim().toLowerCase().replace(/\s+/g, " "), full: d };
-        d = { day: d.day, locked: true, challenge: { text: m.challenge.text || "", has_code: !!embedChallenge.code } };
+        d = { day: d.day, locked: true, challenge: { text: m.challenge.text || "", has_code: !!embedChallenge.code, ui: m.challenge.ui || {} } };
       }
       if (m.names) { names.her = m.names.her || names.her; names.sign = m.names.sign || names.sign; }
       state = { today: `2026-12-${String(d.day).padStart(2, "0")}`, unlocked: d.day, days: new Map([[d.day, d]]) };

@@ -1025,3 +1025,5 @@ body::before {
 .ch-err { min-height: 24px; margin: 10px 0 0; color: #a3202b; font-size: 17px; text-align: center; }
 .ch-wait { margin: 18px 0 0; color: #7c1622; font-size: 20px; font-style: italic; }
 .ch-form.shake { animation: shake .45s ease; }
+.ch-row input.wrong { border-color: #b3222a; background: #fdeceb; }
+.challenge .ch-ico:first-child + .ch-form, .challenge .ch-ico:first-child + .ch-wait { margin-top: 22px; }

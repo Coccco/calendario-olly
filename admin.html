@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=EB+Garamond:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261201b">
-  <link rel="stylesheet" href="voucher.css?v=20261201b">
+  <link rel="stylesheet" href="admin.css?v=20261201c">
+  <link rel="stylesheet" href="voucher.css?v=20261201c">
 </head>
 <body>
   <!-- Login -->
@@ -266,11 +266,20 @@
               <label class="switch"><input type="checkbox" id="f-challenge"><span></span></label>
             </div>
             <div id="challenge-fields" hidden>
-              <label>La sfida <small class="muted">(facoltativa)</small>
-                <textarea id="f-challenge-text" rows="3" maxlength="400" placeholder="Es. Attacca 10 pezzi del puzzle 🧩"></textarea>
+              <p class="pane-hint">Tutti i testi li scrivi tu: se lasci vuoto un campo, lei non vede niente al suo posto.</p>
+              <label>Titolo <input id="f-ch-title" maxlength="120" placeholder="In alto, al posto del titolo della sorpresa"></label>
+              <label>La sfida
+                <textarea id="f-challenge-text" rows="3" maxlength="400" placeholder="Es. Attacca 10 pezzi del puzzle"></textarea>
               </label>
               <label>Codice di sblocco <small class="muted">(facoltativo)</small> <input id="f-challenge-code" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Es. puzzle10"></label>
               <p class="pane-hint">Quando ha finito le dai il codice e lo scrive lei nella casella. Maiuscole e spazi non contano. Se lo lasci vuoto, la sblocchi solo tu da qui sotto.</p>
+              <div id="ch-code-texts">
+                <label>Scritta sopra il campo del codice <input id="f-ch-label" maxlength="160"></label>
+                <label>Scritta dentro il campo <small class="muted">(grigia, sparisce quando scrive)</small> <input id="f-ch-placeholder" maxlength="60"></label>
+                <label>Testo del tasto <input id="f-ch-button" maxlength="30" placeholder="Sblocca"></label>
+                <label>Se sbaglia codice <input id="f-ch-error" maxlength="160"></label>
+              </div>
+              <label id="ch-wait-row">Scritta sotto la sfida <small class="muted">(senza codice la sblocchi tu)</small> <input id="f-ch-wait" maxlength="160"></label>
               <div class="ch-status" id="ch-status">
                 <span id="ch-state"></span>
                 <button type="button" class="primary" id="ch-unlock">Sblocca ora</button>
@@ -319,8 +328,8 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="config.js?v=20261201b"></script>
-  <script src="decor.js?v=20261201b"></script>
-  <script src="admin.js?v=20261201b"></script>
+  <script src="config.js?v=20261201c"></script>
+  <script src="decor.js?v=20261201c"></script>
+  <script src="admin.js?v=20261201c"></script>
 </body>
 </html>

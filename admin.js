@@ -233,6 +233,7 @@
   const stable = (o) => JSON.stringify(o, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
   const snapshot = () => stable({ ...current, updated_at: null, created_at: null });
   let original = null, saved = "", autoT = null, pane = "msg", thumbs = new Map();
+  const CH_UI = ["title", "label", "placeholder", "button", "error", "wait"]; // testi della sfida, tutti suoi
 
   function setAuto(text, cls = "") { const a = $("ed-auto"); a.textContent = text; a.className = "ed-auto " + cls; }
 
@@ -262,6 +263,7 @@
     $("f-challenge-text").value = r.challenge_text || "";
     $("f-challenge-code").value = r.challenge_code || "";
     $("challenge-fields").hidden = !r.challenge;
+    for (const k of CH_UI) $("f-ch-" + k).value = (r.challenge_ui && r.challenge_ui[k]) || "";
     setNotify("m", r.notify_morning);
     setNotify("e", r.notify_evening);
     $("f-count").textContent = `${$("f-message").value.length} / 20000`;
@@ -318,7 +320,11 @@
     current.challenge = $("f-challenge").checked;
     current.challenge_text = $("f-challenge-text").value.trim();
     current.challenge_code = $("f-challenge-code").value.trim();
+    current.challenge_ui = {};
+    for (const k of CH_UI) { const v = $("f-ch-" + k).value.trim(); if (v) current.challenge_ui[k] = v; }
     $("challenge-fields").hidden = !current.challenge;
+    $("ch-code-texts").hidden = !current.challenge_code;
+    $("ch-wait-row").hidden = !!current.challenge_code;
     chStatus();
     current.notify_morning = $("f-on-m").checked ? $("f-notify-m").value.trim() : OFF;
     current.notify_evening = $("f-on-e").checked ? $("f-notify-e").value.trim() : OFF;
@@ -601,7 +607,7 @@
     if (!pvReady || !current) return;
     pvFrame.contentWindow.postMessage({
       type: "avvento-anteprima", day: pvData(), play: pvPlay,
-      ...(pane === "challenge" && current.challenge ? { challenge: { text: current.challenge_text || "", code: current.challenge_code || "" } } : {}),
+      ...(pane === "challenge" && current.challenge ? { challenge: { text: current.challenge_text || "", code: current.challenge_code || "", ui: current.challenge_ui || {} } } : {}),
       names: { her: cal.her_name || "", sign: cal.signature || "" },
     }, location.origin);
     pvPlay = false;

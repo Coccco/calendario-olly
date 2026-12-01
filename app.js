@@ -307,10 +307,6 @@
           tag.append(el("b", "", day), el("i", "", "♡"));
           t.append(tag);
         }
-        if (isLockedDay(day)) {
-          const pz = el("span", "puzzle-badge"); pz.innerHTML = PADLOCK;
-          t.append(pz);
-        }
         if (day === todayNum) {
           t.classList.add("today");
           if (day !== 24) t.append(el("span", "label", "Oggi"));
@@ -958,11 +954,10 @@
   // ---------- sorpresa con sfida ----------
   // Finché non è sbloccata il server manda solo il testo della sfida: il contenuto vero non arriva.
   // Si sblocca con il codice che le dà lui, oppure lui la sblocca dall'admin.
-  // lucchetto con l'archetto separato: si apre quando lei indovina il codice
-  const PADLOCK = '<svg viewBox="0 0 48 56" aria-hidden="true"><defs><linearGradient id="lkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".55" stop-color="#e2b35c"/><stop offset="1" stop-color="#b9842f"/></linearGradient></defs>' +
-    '<path class="lk-shackle" d="M14 27V17.5a10 10 0 0 1 20 0V27" fill="none" stroke="#e9c77d" stroke-width="5.5" stroke-linecap="round"/>' +
-    '<rect x="6.5" y="24" width="35" height="29" rx="7.5" fill="url(#lkg)" stroke="#9c6d22" stroke-width="1.2"/>' +
-    '<path d="M24 33.5a3.6 3.6 0 0 0-1.9 6.7l-.9 5.3h5.6l-.9-5.3a3.6 3.6 0 0 0-1.9-6.7z" fill="#6e1219"/></svg>';
+  // lucchetto sottile a linee (colore del testo): l'archetto si alza quando lei indovina il codice
+  const PADLOCK = '<svg viewBox="0 0 24 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path class="lk-shackle" d="M7.5 12.5V8.5a4.5 4.5 0 0 1 9 0v4"/>' +
+    '<rect x="4" y="12.5" width="16" height="12.5" rx="3"/><path d="M12 17.2v2.6"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/></svg>';
   let embedChallenge = null; // anteprima nell'admin: { code, full }
   function isLockedDay(day) { const d = state && state.days.get(day); return !!(d && d.locked); }
 
@@ -970,17 +965,14 @@
     const ui = ch.ui || {};
     const t = (k) => (typeof ui[k] === "string" ? ui[k].trim() : "");
     const box = el("div", "challenge");
-    // la sorpresa "incartata": una finta sorpresa sfocata (non quella vera, che qui non c'è),
-    // legata da due catene con il lucchetto grande in mezzo
+    // la sorpresa coperta da un velo: è una finta sorpresa sfocata (quella vera qui non c'è)
     const cover = el("div", "ch-cover");
     const fake = el("div", "ch-fake");
     fake.innerHTML = '<span class="f-pol"><i></i></span><span class="f-note"><i></i><i></i><i></i><i></i></span>';
-    const veil = el("div", "ch-veil");
-    veil.append(el("span", "ch-chain a"), el("span", "ch-chain b"));
-    const ico = el("div", "ch-ico"); ico.innerHTML = PADLOCK;
-    veil.append(ico);
-    cover.append(fake, veil);
+    cover.append(fake, el("div", "ch-veil"));
     box.append(cover);
+    // il lucchetto sta accanto al campo del codice (o, senza codice, sopra la scritta di attesa)
+    const ico = el("span", "ch-lock"); ico.innerHTML = PADLOCK;
     const text = (ch.text || "").trim();
     if (text) {
       const note = el("div", "note ch-note");
@@ -993,6 +985,7 @@
       f.innerHTML = '<label class="ch-label"></label>' +
         '<div class="ch-row"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" required><button type="submit"></button></div>' +
         '<p class="ch-err" role="alert"></p>';
+      f.querySelector(".ch-row").prepend(ico);
       const label = f.querySelector(".ch-label");
       if (t("label")) label.textContent = t("label"); else label.remove();
       const input = f.querySelector("input"), btn = f.querySelector("button"), err = f.querySelector(".ch-err");
@@ -1012,16 +1005,17 @@
         err.textContent = res.reason === "rete" ? "Il calendario non risponde. Riprova tra un attimo." : t("error");
         input.classList.add("wrong");
         ico.classList.remove("nope"); void ico.offsetWidth; ico.classList.add("nope");
-        cover.classList.remove("rattle"); void cover.offsetWidth; cover.classList.add("rattle");
-        if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
-        f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
+        if (navigator.vibrate) navigator.vibrate(40);
         input.select();
         if (err.textContent) err.scrollIntoView({ block: "nearest", behavior: "smooth" });
       });
       input.addEventListener("input", () => input.classList.remove("wrong"));
       box.append(f);
-    } else if (t("wait")) {
-      box.append(el("p", "ch-wait", t("wait")));
+    } else {
+      const w = el("div", "ch-waitbox");
+      w.append(ico);
+      if (t("wait")) w.append(el("p", "ch-wait", t("wait")));
+      box.append(w);
     }
     return box;
   }
@@ -1044,17 +1038,17 @@
   function onUnlocked(day, full, ico) {
     state.days.set(day, full);
     const dlg = $("surprise");
-    ico.scrollIntoView({ block: "center", behavior: "smooth" });
     ico.classList.add("open");
     const ch = ico.closest(".challenge");
     ch?.classList.add("solved");
-    setTimeout(() => ch?.querySelector(".ch-cover")?.classList.add("lifted"), 550);
-    setTimeout(() => burst(ico.getBoundingClientRect(), 40, dlg), 450);
+    const cover = ch?.querySelector(".ch-cover");
+    setTimeout(() => { cover?.classList.add("lifted"); cover?.scrollIntoView({ block: "center", behavior: "smooth" }); }, 500);
+    setTimeout(() => burst(ico.getBoundingClientRect(), 16, dlg), 350);
     setTimeout(() => {
       unlockAudio();
       openSurprise(day, { play: true });
       if (!EMBED) markSeen(day);
-    }, 1900);
+    }, 1800);
   }
 
   let currentDay = 0;

@@ -248,7 +248,7 @@ body:has(#panel:not([hidden])) { background: linear-gradient(#1a3a29 0, #e9dfcd 
 .ed-card h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-family: "Playfair Display", Georgia, serif; font-size: 20px; color: var(--ink); }
 .ed-card h3 svg { width: 24px; height: 24px; color: var(--red); }
 
-.ed-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 16px; }
+.ed-tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 16px; }
 .ed-tab { position: relative; display: grid; justify-items: center; gap: 4px; padding: 10px 4px 8px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 14px; }
 .ed-tab svg { width: 22px; height: 22px; }
 .ed-tab .dot { position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: transparent; }
@@ -315,7 +315,7 @@ body:has(#panel:not([hidden])) { background: linear-gradient(#1a3a29 0, #e9dfcd 
   .ed-side { position: static; }
   .ed-auto { font-size: 12px; }
   .ed-back span { display: none; }
-  .ed-tabs { grid-template-columns: repeat(3, 1fr); }
+  .ed-tabs { grid-template-columns: repeat(4, 1fr); }
   .editor .ed-head h2 { font-size: 28px; }
   .editor .badge-line { font-size: 15px; }
 }
@@ -342,3 +342,10 @@ body:has(#panel:not([hidden])) { background: linear-gradient(#1a3a29 0, #e9dfcd 
 .pv-lcard i { position: absolute; right: 10px; bottom: 9px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #8e1b22; color: #fff; font-style: normal; font-size: 12px; }
 .pv-note { margin: 6px 6px 0; font-size: 12px; color: #9a5b00; text-align: left; }
 .scratch-opt { margin: 4px 0 14px; } .scratch-opt .dl-row { margin-top: 0; } .scratch-opt label { margin-top: 10px; }
+
+/* sorpresa con sfida */
+.ch-toggle { margin: 4px 0 14px; }
+#challenge-fields textarea { resize: vertical; }
+.ch-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding: 12px; border-radius: 14px; background: #fbf3e4; border: 1px solid var(--line); }
+.ch-status #ch-state { flex: 1 1 200px; font-size: 15px; }
+.ch-status.open { background: #edf6ef; }

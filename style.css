@@ -992,3 +992,36 @@ body::before {
   100% { transform: translate(var(--dx), var(--dy)) scale(var(--s)) rotate(160deg); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .scratch-hand { animation: none; } }
+
+/* ---------- sorpresa con sfida: chiusa finché non si sblocca ---------- */
+.puzzle-badge {
+  position: absolute; z-index: 4; left: 7px; bottom: 7px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: #f6eddc; box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+}
+.puzzle-badge svg { width: 17px; height: 17px; fill: #b3222a; stroke: none; }
+.challenge { text-align: center; padding: 2px 0 8px; }
+.ch-ico {
+  width: 74px; height: 74px; margin: 0 auto 4px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #d6404a, #8e1520); box-shadow: 0 8px 18px rgba(90, 20, 20, .35), inset 0 0 0 3px rgba(241, 217, 164, .55);
+}
+.ch-ico svg { width: 40px; height: 40px; fill: #f6dfa8; stroke: #fff4d6; stroke-width: .6; }
+.sheet.enter .ch-ico { animation: chPop .6s cubic-bezier(.2, 1.4, .5, 1) both .3s; }
+@keyframes chPop { from { opacity: 0; transform: scale(.4) rotate(-30deg); } to { opacity: 1; transform: none; } }
+.ch-note { margin-top: 10px; text-align: left; }
+.ch-note .message { text-align: center; font-size: 22px; padding-bottom: 22px; }
+.ch-form { margin: 18px auto 0; width: min(100%, 340px); text-align: left; }
+.ch-label { display: block; margin-bottom: 10px; color: #7c1622; font-size: 19px; font-style: italic; text-align: center; }
+.ch-row { display: flex; gap: 8px; }
+.ch-row input {
+  flex: 1; min-width: 0; padding: 13px 16px; border: 1.5px solid rgba(124, 22, 34, .35); border-radius: 12px;
+  background: #fffaf0; color: #5a1018; font: 18px var(--text); outline: none; text-align: center; letter-spacing: .04em;
+}
+.ch-row input:focus { border-color: #b3222a; box-shadow: 0 0 0 3px rgba(179, 34, 42, .15); }
+.ch-row button {
+  padding: 0 20px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #c9333a, var(--red-2)); color: var(--cream);
+  font-family: var(--serif); font-weight: 700; font-size: 17px; box-shadow: 0 6px 14px rgba(90, 20, 20, .3);
+}
+.ch-row button:disabled { opacity: .7; }
+.ch-err { min-height: 24px; margin: 10px 0 0; color: #a3202b; font-size: 17px; text-align: center; }
+.ch-wait { margin: 18px 0 0; color: #7c1622; font-size: 20px; font-style: italic; }
+.ch-form.shake { animation: shake .45s ease; }

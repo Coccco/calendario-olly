@@ -125,6 +125,7 @@
     audio: ["Audio", SVG("M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3")],
     link: ["Link", SVG("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")],
     voucher: ["Buono", SVG("M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10")],
+    challenge: ["Sfida", SVG("M5 7h3.2a2.3 2.3 0 1 1 4.6 0H16v3.2a2.3 2.3 0 1 1 0 4.6V18h-3.2a2.3 2.3 0 1 0-4.6 0H5v-3.2a2.3 2.3 0 1 0 0-4.6z")],
   };
   const ILL = ["star", "sprig", "gift", "tree", "mug", "candycane", "snowflake", "ornaments", "lantern", "reindeer", "house", "pinecone",
     "stars", "candle", "village", "mountains", "holly", "mug", "tree", "gift", "snowflake", "star", "candle", "ornaments"];
@@ -135,6 +136,7 @@
     if (r.message) k.push("text");
     for (const t of ["image", "video", "audio", "voucher"]) if ((r.media || []).some((m) => m.type === t)) k.push(t);
     if (r.link_url) k.push("link");
+    if (r.challenge) k.push("challenge");
     return k;
   }
   const kindIcons = (r) => kindsOf(r).map((k) => `<i title="${KIND[k][0]}">${KIND[k][1]}</i>`).join("");
@@ -256,6 +258,10 @@
     $("f-scratch-text").value = sc?.caption || "";
     $("scratch-text-row").hidden = !sc;
     $("f-download").checked = r.allow_download !== false;
+    $("f-challenge").checked = !!r.challenge;
+    $("f-challenge-text").value = r.challenge_text || "";
+    $("f-challenge-code").value = r.challenge_code || "";
+    $("challenge-fields").hidden = !r.challenge;
     setNotify("m", r.notify_morning);
     setNotify("e", r.notify_evening);
     $("f-count").textContent = `${$("f-message").value.length} / 20000`;
@@ -309,6 +315,11 @@
     current.link_url = $("f-link").value.trim();
     current.link_label = $("f-link-label").value.trim();
     current.allow_download = $("f-download").checked;
+    current.challenge = $("f-challenge").checked;
+    current.challenge_text = $("f-challenge-text").value.trim();
+    current.challenge_code = $("f-challenge-code").value.trim();
+    $("challenge-fields").hidden = !current.challenge;
+    chStatus();
     current.notify_morning = $("f-on-m").checked ? $("f-notify-m").value.trim() : OFF;
     current.notify_evening = $("f-on-e").checked ? $("f-notify-e").value.trim() : OFF;
     const v = $("f-voucher").value.trim();
@@ -355,6 +366,8 @@
     await refreshLink();
     const row = { ...current, calendar: cal.slug, updated_at: new Date().toISOString() };
     delete row.created_at;
+    // lo sblocco della sfida lo cambiano solo i tasti Sblocca/Richiudi (o lei col codice), mai il salvataggio automatico
+    delete row.challenge_unlocked_at;
     const { data, error } = await sb.from("days").upsert(row, { onConflict: "calendar,day" }).select().single();
     if (error) throw error;
     days.set(data.day, data);
@@ -407,6 +420,38 @@
     onChange();
     renderPreview(true);
   });
+
+  // ---------- sorpresa con sfida ----------
+  function chStatus() {
+    if (!current) return;
+    const open = !!current.challenge_unlocked_at;
+    const st = $("ch-status");
+    st.classList.toggle("open", open);
+    if (open) {
+      const t = new Date(current.challenge_unlocked_at).toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+      $("ch-state").textContent = `🔓 Sbloccata (${t}): ${her()} vede la sorpresa.`;
+    } else {
+      const later = current.day > visibleUpTo() ? ` La casella si apre il ${current.day} dicembre.` : "";
+      $("ch-state").textContent = `🔒 Chiusa: ${her()} vede solo la sfida.${later}`;
+    }
+    $("ch-unlock").hidden = open;
+    $("ch-relock").hidden = !open;
+  }
+  async function setUnlocked(on) {
+    if (!(await autoSave())) return;
+    const { data, error } = await sb.from("days").update({ challenge_unlocked_at: on ? new Date().toISOString() : null })
+      .eq("calendar", cal.slug).eq("day", current.day).select().single();
+    if (error) return ($("save-error").textContent = "Non riesco: " + error.message);
+    days.set(data.day, data);
+    current.challenge_unlocked_at = data.challenge_unlocked_at;
+    original.challenge_unlocked_at = data.challenge_unlocked_at;
+    saved = snapshot();
+    chStatus();
+    renderDays();
+    toast(on ? `Sbloccata! ${her()} ora vede la sorpresa 🎉` : "Richiusa: torna a vedere solo la sfida");
+  }
+  $("ch-unlock").addEventListener("click", () => setUnlocked(true));
+  $("ch-relock").addEventListener("click", () => setUnlocked(false));
 
   async function closeEditor() {
     if (await autoSave()) dlg.close();
@@ -491,6 +536,7 @@
     }
     updateDots();
     if (play && name === "voucher") renderPreview(true);
+    if (play) renderPreview(false); // scheda Sfida: l'anteprima mostra la casella chiusa
   }
   document.querySelectorAll(".ed-tab").forEach((t) => t.addEventListener("click", () => showPane(t.dataset.pane)));
 
@@ -499,6 +545,7 @@
       msg: !!($("f-title").value.trim() || $("f-message").value.trim()),
       link: !!$("f-link").value.trim(),
       voucher: !!$("f-voucher").value.trim(),
+      challenge: $("f-challenge").checked,
     };
     for (const t of ["image", "video", "audio"]) has[t] = current.media.some((m) => m.type === t);
     document.querySelectorAll(".ed-tab").forEach((t) => t.classList.toggle("has", !!has[t.dataset.pane]));
@@ -554,6 +601,7 @@
     if (!pvReady || !current) return;
     pvFrame.contentWindow.postMessage({
       type: "avvento-anteprima", day: pvData(), play: pvPlay,
+      ...(pane === "challenge" && current.challenge ? { challenge: { text: current.challenge_text || "", code: current.challenge_code || "" } } : {}),
       names: { her: cal.her_name || "", sign: cal.signature || "" },
     }, location.origin);
     pvPlay = false;

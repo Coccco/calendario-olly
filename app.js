@@ -970,8 +970,17 @@
     const ui = ch.ui || {};
     const t = (k) => (typeof ui[k] === "string" ? ui[k].trim() : "");
     const box = el("div", "challenge");
+    // la sorpresa "incartata": una finta sorpresa sfocata (non quella vera, che qui non c'è),
+    // legata da due catene con il lucchetto grande in mezzo
+    const cover = el("div", "ch-cover");
+    const fake = el("div", "ch-fake");
+    fake.innerHTML = '<span class="f-pol"><i></i></span><span class="f-note"><i></i><i></i><i></i><i></i></span>';
+    const veil = el("div", "ch-veil");
+    veil.append(el("span", "ch-chain a"), el("span", "ch-chain b"));
     const ico = el("div", "ch-ico"); ico.innerHTML = PADLOCK;
-    box.append(ico);
+    veil.append(ico);
+    cover.append(fake, veil);
+    box.append(cover);
     const text = (ch.text || "").trim();
     if (text) {
       const note = el("div", "note ch-note");
@@ -1003,6 +1012,7 @@
         err.textContent = res.reason === "rete" ? "Il calendario non risponde. Riprova tra un attimo." : t("error");
         input.classList.add("wrong");
         ico.classList.remove("nope"); void ico.offsetWidth; ico.classList.add("nope");
+        cover.classList.remove("rattle"); void cover.offsetWidth; cover.classList.add("rattle");
         if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
         f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
         input.select();
@@ -1036,13 +1046,15 @@
     const dlg = $("surprise");
     ico.scrollIntoView({ block: "center", behavior: "smooth" });
     ico.classList.add("open");
-    ico.closest(".challenge")?.classList.add("solved");
+    const ch = ico.closest(".challenge");
+    ch?.classList.add("solved");
+    setTimeout(() => ch?.querySelector(".ch-cover")?.classList.add("lifted"), 550);
     setTimeout(() => burst(ico.getBoundingClientRect(), 40, dlg), 450);
     setTimeout(() => {
       unlockAudio();
       openSurprise(day, { play: true });
       if (!EMBED) markSeen(day);
-    }, 1500);
+    }, 1900);
   }
 
   let currentDay = 0;

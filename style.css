@@ -1067,3 +1067,36 @@ body::before {
 .t-dots i.on { background: var(--gold); box-shadow: 0 0 6px rgba(255, 215, 120, .7); }
 /* notifiche: in fondo, sotto le caselle */
 .grid + .notify { position: relative; z-index: 4; margin: 26px auto 0; padding: 0 16px; text-align: center; }
+
+/* ---------- sorpresa coperta: finta sorpresa sfocata + catene + lucchetto ---------- */
+.ch-cover { position: relative; margin: 6px -2px 8px; height: 300px; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 10px 24px rgba(90, 40, 20, .25), inset 0 0 0 1px rgba(160, 110, 50, .2); }
+.ch-fake { position: absolute; inset: -14px; filter: blur(9px) saturate(1.1); transform: scale(1.04);
+  background: linear-gradient(170deg, #f3e6cc, #e4cfa6); transition: filter 1s ease, opacity 1s ease; }
+.f-pol { position: absolute; left: 14%; top: 10%; width: 48%; height: 62%; padding: 8px 8px 26px; background: #fffaf0; transform: rotate(-5deg); box-shadow: 0 8px 16px rgba(60, 30, 10, .35); }
+.f-pol i { display: block; width: 100%; height: 100%; background: radial-gradient(circle at 30% 35%, #f6c37a, transparent 40%), radial-gradient(circle at 70% 70%, #7a2a2f, transparent 55%), linear-gradient(160deg, #2f5d4a, #b3222a); }
+.f-note { position: absolute; right: 8%; bottom: 10%; width: 52%; padding: 16px 14px; background: #f8efdd; transform: rotate(3deg); box-shadow: 0 6px 12px rgba(60, 30, 10, .25); display: grid; gap: 9px; }
+.f-note i { display: block; height: 7px; border-radius: 4px; background: rgba(124, 22, 34, .55); }
+.f-note i:nth-child(2) { width: 85%; } .f-note i:nth-child(4) { width: 60%; }
+.ch-veil { position: absolute; inset: 0; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 248, 230, .15), rgba(120, 60, 20, .25)); transition: opacity .8s ease .4s; }
+.ch-chain { position: absolute; left: -20%; right: -20%; top: 50%; height: 18px; margin-top: -9px;
+  background:
+    radial-gradient(ellipse 10px 6px at 12px 9px, transparent 5px, #c8963f 5.5px, #f2d38a 7px, #9c6d22 8.5px, transparent 9px) 0 0 / 22px 18px repeat-x;
+  filter: drop-shadow(0 3px 3px rgba(40, 20, 5, .45)); transition: transform 1s cubic-bezier(.5, 0, .7, .4), opacity .8s ease .3s; }
+.ch-chain.a { transform: rotate(-32deg); }
+.ch-chain.b { transform: rotate(32deg); }
+.ch-cover .ch-ico { z-index: 2; margin: 0; width: 112px; height: 112px; }
+.ch-cover .ch-ico svg { width: 54px; height: 63px; }
+.ch-cover.rattle .ch-chain.a { animation: chainA .5s ease; }
+.ch-cover.rattle .ch-chain.b { animation: chainB .5s ease; }
+@keyframes chainA { 25% { transform: rotate(-34deg) translateY(-3px); } 60% { transform: rotate(-30deg) translateY(2px); } }
+@keyframes chainB { 25% { transform: rotate(34deg) translateY(-3px); } 60% { transform: rotate(30deg) translateY(2px); } }
+/* indovinato: le catene cadono, il velo si toglie, la finta sorpresa si schiarisce */
+.ch-cover.lifted .ch-chain.a { transform: rotate(-55deg) translateY(260px); opacity: 0; }
+.ch-cover.lifted .ch-chain.b { transform: rotate(55deg) translateY(260px); opacity: 0; }
+.ch-cover.lifted .ch-veil { opacity: 0; }
+.ch-cover.lifted .ch-fake { filter: blur(2px); opacity: .0; }
+.ch-cover.lifted { background: radial-gradient(circle, #fff6dc, #f1dcae); transition: background .8s; }
+.challenge.solved .ch-cover { overflow: visible; }
+.challenge.solved .ch-cover .ch-ico { transition: opacity .5s ease 1s; opacity: 0; }

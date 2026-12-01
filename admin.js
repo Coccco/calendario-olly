@@ -761,25 +761,29 @@
       return;
     }
     if (ui.blur && ui.blur_src === img.path) return;
-    const url = thumbs.get(img.path);
-    if (!url || blurBusy === img.path) return;
+    if (blurBusy === img.path) return;
     blurBusy = img.path;
     const day = current.day;
     try {
-      const im = new Image();
-      im.crossOrigin = "anonymous";
-      im.src = url;
-      await im.decode();
-      const k = 16 / Math.max(im.naturalWidth, im.naturalHeight);
+      // scarico il file con il client (niente problemi di CORS sul disegno nel canvas)
+      const { data: blob, error } = await sb.storage.from("surprises").download(img.path);
+      if (error || !blob) throw error || new Error("download");
+      let src, w, h;
+      if (window.createImageBitmap) {
+        src = await createImageBitmap(blob); w = src.width; h = src.height;
+      } else {
+        src = new Image(); src.src = URL.createObjectURL(blob); await src.decode(); w = src.naturalWidth; h = src.naturalHeight;
+      }
+      const k = 16 / Math.max(w, h);
       const c = document.createElement("canvas");
-      c.width = Math.max(1, Math.round(im.naturalWidth * k));
-      c.height = Math.max(1, Math.round(im.naturalHeight * k));
-      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      c.width = Math.max(1, Math.round(w * k));
+      c.height = Math.max(1, Math.round(h * k));
+      c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
       const data = c.toDataURL("image/jpeg", 0.6);
       if (!current || current.day !== day) return;
       current.challenge_ui = { ...(current.challenge_ui || {}), blur: data, blur_src: img.path };
       onChange();
-    } catch { /* foto non leggibile: resta il velo semplice */ } finally { blurBusy = ""; }
+    } catch (e) { console.warn("miniatura sfocata non creata", e); /* resta il velo semplice */ } finally { blurBusy = ""; }
   }
 
   async function renderMedia(play = false) {

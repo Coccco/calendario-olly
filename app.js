@@ -1012,7 +1012,7 @@
         if (res.ok) return onUnlocked(day, res.day, ico);
         err.textContent = res.reason === "rete" ? "Il calendario non risponde. Riprova tra un attimo." : t("error");
         input.classList.add("wrong");
-        ico.classList.remove("nope"); void ico.offsetWidth; ico.classList.add("nope");
+        ico.classList.remove("nope"); cover.classList.remove("rattle"); void ico.offsetWidth; ico.classList.add("nope"); cover.classList.add("rattle");
         if (navigator.vibrate) navigator.vibrate(40);
         input.select();
         if (err.textContent) err.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -1047,13 +1047,14 @@
     const ch = ico.closest(".challenge");
     ch?.classList.add("solved");
     const cover = ch?.querySelector(".ch-cover");
-    setTimeout(() => { cover?.classList.add("lifted"); cover?.scrollIntoView({ block: "center", behavior: "smooth" }); }, 500);
-    setTimeout(() => burst(ico.getBoundingClientRect(), 16, dlg), 350);
+    cover?.scrollIntoView({ block: "center", behavior: "smooth" });
+    setTimeout(() => cover?.classList.add("lifted"), 900);
+    setTimeout(() => burst(ico.getBoundingClientRect(), 22, dlg), 300);
     setTimeout(() => {
       unlockAudio();
       openSurprise(day, { play: true });
       if (!EMBED) markSeen(day);
-    }, 1800);
+    }, 2300);
   }
 
   let currentDay = 0;

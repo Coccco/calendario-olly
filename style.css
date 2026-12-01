@@ -719,6 +719,12 @@ body::before {
 .aplayer.playing .ap-wave i.on:last-of-type { animation: none; }
 .ap-time { flex: none; font-family: var(--serif); font-size: 13px; font-variant-numeric: tabular-nums; color: #7c1622; }
 
+.aplayer-box { margin: 0; }
+.ap-title {
+  margin: 0 0 6px 14px; font-family: var(--serif); font-style: italic; font-size: 16px; line-height: 1.25;
+  color: #7c1622; overflow-wrap: anywhere;
+}
+
 /* ---------- link con anteprima ---------- */
 .lcard {
   display: block; margin: 4px 0 18px; overflow: hidden; border-radius: 16px; text-decoration: none; color: var(--ink);

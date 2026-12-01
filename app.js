@@ -489,7 +489,7 @@
     out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
   const fmtTime = (t) => (isFinite(t) && t > 0 ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "0:00");
-  function player(a, seed = "") {
+  function player(a, seed = "", title = "") {
     a.controls = false;
     const wrap = el("div", "aplayer");
     const btn = el("button", "ap-play"); btn.type = "button"; btn.setAttribute("aria-label", "Ascolta");
@@ -524,7 +524,11 @@
       a.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * a.duration;
     });
     upd();
-    return wrap;
+    title = (title || "").trim();
+    if (!title) return wrap;
+    const box = el("div", "aplayer-box");
+    box.append(el("p", "ap-title", "♪ " + title), wrap);
+    return box;
   }
 
   // timbro postale (cerchio con cuore e linee ondulate)
@@ -584,7 +588,7 @@
       detachVoice();
     } else if (audioFile && audioFile.url) {
       voice.src = audioFile.url;
-      box.prepend(player(voice, audioFile.name || audioFile.url));
+      box.prepend(player(voice, audioFile.name || audioFile.url, audioFile.caption));
       if (soundOn && !EMBED) voice.play().catch(() => {});
     } else {
       detachVoice(); // niente campanellini all'apertura
@@ -1023,7 +1027,7 @@
           const node = document.createElement(f.type);
           node.controls = true; node.preload = "metadata"; node.src = f.url;
           if (f.type === "video") { node.playsInline = true; m.append(node); }
-          else m.append(player(node, f.name || f.url));
+          else m.append(player(node, f.name || f.url, f.caption));
         }
         body.append(m);
       }

@@ -471,7 +471,7 @@
   const ATTACH = {
     image: ["image/*", "Aggiungi foto", "Le foto diventano polaroid. Sotto ognuna puoi scrivere una didascalia.", "Ancora nessuna foto."],
     video: ["video/*", "Aggiungi un video", "Lei preme play per guardarlo. Meglio video corti (max 50 MB).", "Ancora nessun video."],
-    audio: ["audio/*", "Carica un audio", "Scegli tu con l'interruttore se un audio parte da solo quando lei apre la casella; se lo spegni, lei lo ascolta premendo ▶. Senza audio suonano dei campanellini. Meglio vocali brevi, fino a 2 minuti.", "Ancora nessun audio."],
+    audio: ["audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus", "Carica un file audio (mp3, m4a…)", "Puoi registrare un vocale qui sotto oppure caricare un file mp3: una canzone, un vocale salvato da WhatsApp, un audio scaricato. Sotto ogni audio puoi scrivere un titolo. Con l'interruttore scegli se parte da solo quando lei apre la casella; se lo spegni, lei lo ascolta premendo ▶. Senza audio suonano dei campanellini.", "Ancora nessun audio."],
   };
   function showPane(name, play = true) {
     pane = name;
@@ -729,6 +729,19 @@
         name.append(cap, fn);
       }
       if (m.type === "audio") {
+        name.textContent = "";
+        const cap = document.createElement("input");
+        cap.className = "caption"; cap.maxLength = 80;
+        cap.placeholder = "Titolo (facoltativo), es. La nostra canzone";
+        cap.value = m.caption || "";
+        cap.addEventListener("input", () => { m.caption = cap.value.trim(); });
+        cap.addEventListener("change", async () => {
+          renderPreview(false);
+          try { await saveRow(); setAuto("Salvato automaticamente ✓"); } catch (err) { $("save-error").textContent = "Non salvato: " + err.message; }
+        });
+        const fn = document.createElement("small");
+        fn.textContent = m.name;
+        name.append(cap, fn);
         const sw = el("label", "auto-sw");
         const inp = document.createElement("input");
         inp.type = "checkbox"; inp.checked = autoAudio() === m;

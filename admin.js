@@ -325,6 +325,7 @@
     $("challenge-fields").hidden = !current.challenge;
     $("ch-code-texts").hidden = !current.challenge_code;
     $("ch-wait-row").hidden = !!current.challenge_code;
+    $("pv-note").hidden = !(pane === "challenge" && current.challenge);
     chStatus();
     current.notify_morning = $("f-on-m").checked ? $("f-notify-m").value.trim() : OFF;
     current.notify_evening = $("f-on-e").checked ? $("f-notify-e").value.trim() : OFF;
@@ -540,6 +541,7 @@
       $("scratch-box").hidden = name !== "image";
       drawMedia();
     }
+    $("pv-note").hidden = !(name === "challenge" && current && current.challenge);
     updateDots();
     if (play && name === "voucher") renderPreview(true);
     if (play) renderPreview(false); // scheda Sfida: l'anteprima mostra la casella chiusa

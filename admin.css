@@ -349,3 +349,4 @@ body:has(#panel:not([hidden])) { background: linear-gradient(#1a3a29 0, #e9dfcd 
 .ch-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding: 12px; border-radius: 14px; background: #fbf3e4; border: 1px solid var(--line); }
 .ch-status #ch-state { flex: 1 1 200px; font-size: 15px; }
 .ch-status.open { background: #edf6ef; }
+.pv-note { margin: -4px 0 10px; padding: 8px 10px; border-radius: 10px; background: #fbf3e4; }

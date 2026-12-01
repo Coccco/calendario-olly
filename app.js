@@ -965,27 +965,35 @@
     const ui = ch.ui || {};
     const t = (k) => (typeof ui[k] === "string" ? ui[k].trim() : "");
     const box = el("div", "challenge");
-    // la sorpresa coperta da un velo: è una finta sorpresa sfocata (quella vera qui non c'è)
-    const cover = el("div", "ch-cover");
-    const fake = el("div", "ch-fake");
-    fake.innerHTML = '<span class="f-pol"><i></i></span><span class="f-note"><i></i><i></i><i></i><i></i></span>';
-    cover.append(fake, el("div", "ch-veil"));
-    box.append(cover);
-    // il lucchetto sta accanto al campo del codice (o, senza codice, sopra la scritta di attesa)
-    const ico = el("span", "ch-lock"); ico.innerHTML = PADLOCK;
     const text = (ch.text || "").trim();
     if (text) {
       const note = el("div", "note ch-note");
       note.append(el("span", "note-bg"), el("p", "message", text));
       box.append(note);
     }
+    // la foto della sorpresa, sfocata, con il lucchetto sopra: è una miniatura di 16 px creata dall'admin
+    // (la foto vera arriva solo dopo lo sblocco). Senza foto, un velo con una finta sorpresa sfocata.
+    const cover = el("div", "ch-cover");
+    const blur = typeof ui.blur === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(ui.blur) ? ui.blur : "";
+    if (blur) {
+      cover.classList.add("has-photo");
+      const ph = el("div", "ch-photo"); ph.style.backgroundImage = `url("${blur}")`;
+      cover.append(ph);
+    } else {
+      const fake = el("div", "ch-fake");
+      fake.innerHTML = '<span class="f-pol"><i></i></span><span class="f-note"><i></i><i></i><i></i><i></i></span>';
+      cover.append(fake);
+    }
+    cover.append(el("div", "ch-veil"));
+    const ico = el("span", "ch-lock"); ico.innerHTML = PADLOCK;
+    cover.append(ico);
+    box.append(cover);
     if (ch.has_code) {
       const f = document.createElement("form");
       f.className = "ch-form";
       f.innerHTML = '<label class="ch-label"></label>' +
         '<div class="ch-row"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" required><button type="submit"></button></div>' +
         '<p class="ch-err" role="alert"></p>';
-      f.querySelector(".ch-row").prepend(ico);
       const label = f.querySelector(".ch-label");
       if (t("label")) label.textContent = t("label"); else label.remove();
       const input = f.querySelector("input"), btn = f.querySelector("button"), err = f.querySelector(".ch-err");
@@ -1012,10 +1020,7 @@
       input.addEventListener("input", () => input.classList.remove("wrong"));
       box.append(f);
     } else {
-      const w = el("div", "ch-waitbox");
-      w.append(ico);
-      if (t("wait")) w.append(el("p", "ch-wait", t("wait")));
-      box.append(w);
+      if (t("wait")) box.append(el("p", "ch-wait", t("wait")));
     }
     return box;
   }

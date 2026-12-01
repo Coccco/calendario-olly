@@ -320,8 +320,11 @@
     current.challenge = $("f-challenge").checked;
     current.challenge_text = $("f-challenge-text").value.trim();
     current.challenge_code = $("f-challenge-code").value.trim();
+    const keep = current.challenge_ui || {};
     current.challenge_ui = {};
     for (const k of CH_UI) { const v = $("f-ch-" + k).value.trim(); if (v) current.challenge_ui[k] = v; }
+    // miniatura sfocata della prima foto (la crea ensureBlur): resta finché non cambia la foto
+    if (keep.blur) { current.challenge_ui.blur = keep.blur; current.challenge_ui.blur_src = keep.blur_src; }
     $("challenge-fields").hidden = !current.challenge;
     $("ch-code-texts").hidden = !current.challenge_code;
     $("ch-wait-row").hidden = !!current.challenge_code;
@@ -386,6 +389,7 @@
   // salvataggio automatico: 1,2 secondi dopo l'ultima modifica
   function onChange() {
     readForm();
+    if (current.challenge && !blurBusy) ensureBlur();
     renderPreview(false);
     updateDots();
     $("f-count").textContent = `${$("f-message").value.length} / 20000`;
@@ -745,17 +749,51 @@
     loadDays().catch(() => {});
   });
 
+  // Sorpresa con sfida: dalla prima foto creo una miniatura minuscola (16 px) da mostrarle sfocata
+  // sopra il campo del codice. Da 16 px non si ricostruisce la foto: la vera arriva solo dopo lo sblocco.
+  let blurBusy = "";
+  async function ensureBlur() {
+    if (!current) return;
+    const ui = current.challenge_ui || (current.challenge_ui = {});
+    const img = current.challenge ? current.media.find((m) => m.type === "image" && m.path) : null;
+    if (!img) {
+      if (ui.blur) { delete ui.blur; delete ui.blur_src; onChange(); }
+      return;
+    }
+    if (ui.blur && ui.blur_src === img.path) return;
+    const url = thumbs.get(img.path);
+    if (!url || blurBusy === img.path) return;
+    blurBusy = img.path;
+    const day = current.day;
+    try {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.src = url;
+      await im.decode();
+      const k = 16 / Math.max(im.naturalWidth, im.naturalHeight);
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.naturalWidth * k));
+      c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      const data = c.toDataURL("image/jpeg", 0.6);
+      if (!current || current.day !== day) return;
+      current.challenge_ui = { ...(current.challenge_ui || {}), blur: data, blur_src: img.path };
+      onChange();
+    } catch { /* foto non leggibile: resta il velo semplice */ } finally { blurBusy = ""; }
+  }
+
   async function renderMedia(play = false) {
     const day = current.day;
     const need = current.media.filter((m) => ["image", "video", "audio"].includes(m.type) && m.path && !thumbs.has(m.path)).map((m) => m.path);
     drawMedia();
     renderPreview(play);
-    if (!need.length) return;
+    if (!need.length) return ensureBlur();
     const { data } = await sb.storage.from("surprises").createSignedUrls(need, 3600);
     if (current.day !== day) return;
     for (const s of data || []) if (s.signedUrl) thumbs.set(s.path, s.signedUrl);
     drawMedia();
     renderPreview(false);
+    ensureBlur();
   }
 
   function drawMedia() {

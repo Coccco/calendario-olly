@@ -1156,7 +1156,9 @@
       if (others.length || firstAudio) {
         for (const f of others) {
           const node = document.createElement(f.type);
-          node.controls = true; node.preload = "metadata"; node.src = f.url;
+          node.controls = true; node.preload = "metadata";
+          // #t=0.1: il browser (anche iPhone) carica e mostra il primo fotogramma come copertina, così il video non resta vuoto prima del play
+          node.src = f.type === "video" ? f.url + "#t=0.1" : f.url;
           if (f.type === "video") { node.playsInline = true; m.append(node); }
           else m.append(player(node, f.name || f.url, f.caption));
         }

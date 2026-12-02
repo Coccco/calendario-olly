@@ -470,7 +470,8 @@
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       if (actx.state === "suspended") actx.resume();
     } catch {}
-    if (!unlocked) {
+    // se il lettore ha già il file del giorno, non sostituirlo col silenzio: basta il play() dentro il tocco
+    if (!unlocked && !/^(https?|blob):/.test(voice.src)) {
       voice.src = SILENT;
       const p = voice.play();
       if (p) p.then(() => { unlocked = true; }).catch(() => {});

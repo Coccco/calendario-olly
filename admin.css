@@ -358,3 +358,24 @@ body:has(#panel:not([hidden])) { background: linear-gradient(#1a3a29 0, #e9dfcd 
 .nt-at { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; }
 .nt-at input { width: auto; min-width: 140px; }
 #nt-at-line { margin: 6px 0 0; }
+
+/* caselle nuove, dal 25 dicembre */
+.extra-card { margin-bottom: 14px; }
+.extra-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.extra-top h2 { margin: 0; }
+.extra-top p { margin: 4px 0 12px; }
+.extra-top .primary { flex: none; background: var(--wine); }
+.new-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 12px; }
+.new-form label { margin: 0; }
+.new-form .error { flex-basis: 100%; margin: 0; min-height: 0; }
+.xrow { grid-template-columns: 56px 1fr auto auto; }
+.xrow.visible { border-color: var(--gold); }
+.ln-x small { display: block; font-size: 12px; font-style: normal; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.nrow .ln-x { font-size: 15px; white-space: nowrap; }
+.draft .pill { background: #f3e8cf; color: #7a5a17; }
+.extra-opt .dl-row input[type="date"] { width: auto; min-width: 150px; }
+#panel .after-h { margin: 22px 0 4px; font-size: 19px; }
+@media (max-width: 560px) { .extra-top { flex-direction: column; gap: 0; margin-bottom: 12px; } .extra-top .primary { width: 100%; } .xrow .kinds { display: none; } }
+.extra-opt { margin: 0 0 16px; }
+.extra-opt .dl-row { margin-top: 0; }
+.extra-opt .dl-row + .dl-row { margin-top: 10px; }

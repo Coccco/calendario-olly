@@ -29,7 +29,30 @@
     timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).format(new Date());
 
-  const dayDate = (d) => `2026-12-${String(d).padStart(2, "0")}`;
+  // Caselle nuove, dal 25 dicembre: day = AAAAMMGG (es. 20270214). Le 24 dell'avvento restano 1..24.
+  const FIRST_EXTRA = 20261225;
+  const MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+  const isExtra = (d) => d >= FIRST_EXTRA;
+  const dateNum = (date) => Number(date.replaceAll("-", ""));
+  const dayDate = (d) => {
+    const n = isExtra(d) ? String(d) : `202612${String(d).padStart(2, "0")}`;
+    return `${n.slice(0, 4)}-${n.slice(4, 6)}-${n.slice(6)}`;
+  };
+  const dayLabel = (d) => (isExtra(d) ? `${d % 100} ${MONTHS[(Math.floor(d / 100) % 100) - 1]}` : `${d} dicembre`);
+  const dayYear = (d) => (isExtra(d) ? Math.floor(d / 10000) : 2026);
+  const fullLabel = (d) => dayLabel(d) + (dayYear(d) > 2026 ? " " + dayYear(d) : "");
+  // "il 14 febbraio" / "l'8 marzo", "del" / "dell'", "Il" / "L'"
+  const elide = (d) => isExtra(d) && [8, 11].includes(d % 100);
+  const theDay = (d) => (elide(d) ? "l'" : "il ") + dayLabel(d);
+  const ofDay = (d) => (elide(d) ? "dell'" : "del ") + dayLabel(d);
+  const extraDays = () => [...days.keys()].filter(isExtra).sort((a, b) => a - b);
+  const allDays = () => [...Array.from({ length: 24 }, (_, i) => i + 1), ...extraDays()];
+  // lei la può già aprire?
+  const isVisible = (d) => {
+    if (!isExtra(d)) return d <= visibleUpTo();
+    const r = days.get(d), t = dateNum(romeToday());
+    return !!r && !r.draft && !!isFilled(r) && (d < t || (d === t && (r.open_at || "") <= romeTime()));
+  };
 
   // ---------- login ----------
   async function boot() {
@@ -106,7 +129,7 @@
     cal = data;
     fillSettings();
     const t = romeToday();
-    if (t >= "2026-12-01" && t <= "2026-12-26") $("preview-date").value = t;
+    if (t >= "2026-12-01") $("preview-date").value = t;
     await loadDays();
   }
 
@@ -118,7 +141,7 @@
     renderDays();
   }
 
-  const isFilled = (r) => r && (r.title || r.message || r.link_url || (r.media && r.media.length));
+  const isFilled = (r) => r && (r.title || r.message || r.link_url || (r.media && r.media.length) || (isExtra(r.day) && r.challenge));
 
   // Piccole icone a linee per il tipo di contenuto
   const SVG = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -145,6 +168,44 @@
   }
   const kindIcons = (r) => kindsOf(r).map((k) => `<i title="${KIND[k][0]}">${KIND[k][1]}</i>`).join("");
   const firstEmpty = () => { for (let d = 1; d <= 24; d++) if (!isFilled(days.get(d))) return d; return 0; };
+
+  const shortLabel = (d) => `${d % 100} ${dayLabel(d).split(" ")[1].slice(0, 3)}`;
+  // riga di un giorno nella scheda Notifiche
+  function notifyRow(d) {
+    const r = days.get(d);
+    const nr = document.createElement("button");
+    nr.type = "button";
+    nr.className = "lrow nrow";
+    nr.innerHTML = `<span class="ln${isExtra(d) ? " ln-x" : ""}">${isExtra(d) ? shortLabel(d) : d}</span><span class="lt"><small>ore ${notifyTimes(r).m}</small><span class="m"></span><small>${notifyTimes(r).e ? "ore " + notifyTimes(r).e : "sera"}</small><span class="e"></span></span>`;
+    for (const [cls, val] of [[".m", r?.notify_morning], [".e", r?.notify_evening]]) {
+      const n = nr.querySelector(cls);
+      n.textContent = val === "-" ? "Spenta" : val || "Messaggio predefinito";
+      if (!val || val === "-") n.classList.add("def");
+    }
+    nr.addEventListener("click", () => openEditor(d));
+    return nr;
+  }
+
+  // Caselle nuove, dal 25 dicembre: la più lontana per prima, come le vedrà lei
+  function renderExtra() {
+    const box = $("extra-days");
+    box.textContent = "";
+    const list = extraDays().reverse();
+    $("extra-none").hidden = list.length > 0;
+    for (const d of list) {
+      const r = days.get(d), filled = !!isFilled(r), seen = isVisible(d);
+      const [cls, state] = r.draft ? ["draft", "✎ Bozza"] : !filled ? ["empty", "○ Vuota"] : seen ? ["ready", "✓ La vede"] : ["ready", "✓ Pronta"];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `lrow xrow ${cls}${seen ? " visible" : ""}`;
+      b.innerHTML = `<span class="ln ln-x">${d % 100}<small></small></span><span class="lt"></span><span class="kinds">${kindIcons(r)}</span><span class="pill">${state}</span>`;
+      b.querySelector("small").textContent = dayLabel(d).split(" ")[1].slice(0, 3) + (dayYear(d) > 2026 ? " " + dayYear(d) : "");
+      b.querySelector(".lt").textContent = filled ? r.title || "(senza titolo)" : "Tocca per riempire";
+      b.addEventListener("click", () => openEditor(d));
+      box.append(b);
+      $("notify-list").append(notifyRow(d));
+    }
+  }
 
   function renderDays() {
     const box = $("days"), list = $("days-list"), nl = $("notify-list");
@@ -185,19 +246,9 @@
       row.addEventListener("click", () => openEditor(d));
       list.appendChild(row);
 
-      // riga nelle notifiche
-      const nr = document.createElement("button");
-      nr.type = "button";
-      nr.className = "lrow nrow";
-      nr.innerHTML = `<span class="ln">${d}</span><span class="lt"><small>ore ${notifyTimes(r).m}</small><span class="m"></span><small>${notifyTimes(r).e ? "ore " + notifyTimes(r).e : "sera"}</small><span class="e"></span></span>`;
-      for (const [cls, val] of [[".m", r?.notify_morning], [".e", r?.notify_evening]]) {
-        const n = nr.querySelector(cls);
-        n.textContent = val === "-" ? "Spenta" : val || "Messaggio predefinito";
-        if (!val || val === "-") n.classList.add("def");
-      }
-      nr.addEventListener("click", () => openEditor(d));
-      nl.appendChild(nr);
+      nl.appendChild(notifyRow(d));
     }
+    renderExtra();
     const pct = Math.round((ready / 24) * 100);
     $("st-ready").textContent = ready;
     $("st-todo").textContent = 24 - ready;
@@ -259,30 +310,50 @@
   function openStatus() {
     const { day, open_at } = current;
     $("open-fields").hidden = !$("f-open-on").checked;
-    $("open-line").textContent = open_at ? `${her()} la apre il ${day} dicembre dalle ${open_at}. Prima vede solo l'orario.`
+    $("open-line").textContent = open_at ? `${her()} la apre ${theDay(day)} dalle ${open_at}. Prima vede solo l'orario.`
       : $("f-open-on").checked ? "Scegli l'orario: finché è vuoto si apre a mezzanotte."
-      : `Adesso si apre a mezzanotte, appena inizia il ${day} dicembre.`;
+      : `Adesso si apre a mezzanotte, appena inizia ${theDay(day)}.`;
     $("f-open-text").placeholder = `Si apre alle ${open_at || "…"}`;
     const t = notifyTimes(current);
     $("nt-m").textContent = `Notifica delle ${t.m}`;
     $("nt-e").textContent = t.e ? `Promemoria delle ${t.e}` : "Promemoria: non parte, è troppo tardi";
     const early = open_at > (t.first || "08:00");
     $("f-notify-m").placeholder = t.first
-      ? `La casella del ${day} dicembre ${early ? "si apre alle " + open_at : "è pronta da aprire"} 🎁`
-      : `Buongiorno${cal.her_name ? " " + cal.her_name : ""}! La casella del ${day} dicembre è pronta da aprire 🎁`;
+      ? `La casella ${ofDay(day)} ${early ? "si apre alle " + open_at : "è pronta da aprire"} 🎁`
+      : isExtra(day) ? `La casella ${ofDay(day)} è pronta da aprire 🎁`
+      : `Buongiorno${cal.her_name ? " " + cal.her_name : ""}! La casella ${ofDay(day)} è pronta da aprire 🎁`;
     $("nt-at-line").textContent = !current.notify_at ? `Se non scegli, arriva alle ${t.m}${t.first ? ", quando si apre la casella" : ""}.`
       : early ? `Le arriva prima che la casella si apra (${open_at}).` : "";
   }
   function openBadge() {
     const { day } = current, at = days.get(day)?.open_at;
     const badge = $("ed-badge");
-    if (day <= visibleUpTo()) {
+    if (isExtra(day)) return extraBadge(badge);
+    if (isVisible(day)) {
       badge.textContent = `⚠️ ${her()} può già aprire questa casella: le modifiche le vede subito.`;
       badge.className = "badge-line warn";
     } else {
       badge.textContent = `Crea la sorpresa del ${day} dicembre di ${her()}. Puoi cambiarla quando vuoi.` + (at ? ` Si apre alle ${at}.` : "");
       badge.className = "badge-line";
     }
+  }
+
+  // Casella nuova: in bozza lei non la vede e non parte nessun avviso
+  function extraBadge(badge) {
+    const { day } = current, r = days.get(day) || current;
+    const past = day <= dateNum(romeToday());
+    badge.className = "badge-line";
+    if (r.draft) badge.textContent = `In bozza: ${her()} non la vede e non riceve avvisi. Quando è pronta, accendi "Pronta".`;
+    else if (!isFilled(r)) badge.textContent = `È ancora vuota: finché non ci metti qualcosa ${her()} non la vede.`;
+    else if (isVisible(day)) {
+      badge.textContent = `⚠️ ${her()} può già aprire questa casella: le modifiche le vede subito.`;
+      badge.className = "badge-line warn";
+    } else badge.textContent = `Pronta: ${her()} la vede ${theDay(day)}${r.open_at ? " alle " + r.open_at : ""}. Prima non sa che c'è.`;
+    // la data si cambia finché lei non l'ha vista
+    $("f-date").disabled = isVisible(day);
+    $("f-date").value = dayDate(day);
+    $("ready-line").textContent = r.draft ? "Adesso è una bozza: la vedi solo tu."
+      : past ? `${her()} la trova nel calendario.` : `Compare ${theDay(day)}, con l'avviso sul telefono.`;
   }
 
   function setNotify(k, val) {
@@ -312,6 +383,8 @@
     $("f-challenge-code").value = r.challenge_code || "";
     $("challenge-fields").hidden = !r.challenge;
     for (const k of CH_UI) $("f-ch-" + k).value = (r.challenge_ui && r.challenge_ui[k]) || "";
+    $("extra-opt").hidden = !isExtra(r.day);
+    $("f-ready").checked = !r.draft;
     $("f-open-on").checked = !!r.open_at;
     $("f-open").value = r.open_at || "";
     $("f-open-text").value = r.open_text || "";
@@ -321,6 +394,9 @@
     $("f-count").textContent = `${$("f-message").value.length} / 20000`;
   }
 
+  // la casella accanto a quella aperta: le 24 e poi le nuove
+  function beside(dir) { const l = allDays(); return l[l.indexOf(current.day) + dir]; }
+
   function openEditor(day) {
     clearTimeout(autoT);
     current = structuredClone(days.get(day) || {
@@ -328,12 +404,13 @@
     });
     current.media = current.media || [];
     original = structuredClone(current);
-    $("ed-title").textContent = `${day} dicembre${day === 24 ? " · il gran giorno" : ""}`;
+    $("ed-title").textContent = `${fullLabel(day)}${day === 24 ? " · il gran giorno" : ""}`;
+    $("clear-label").textContent = isExtra(day) ? "Elimina casella" : "Svuota giorno";
     openBadge();
     fillForm(current);
-    $("f-notify-e").placeholder = `La sorpresa del ${day} dicembre ti sta ancora aspettando 👀`;
-    $("ed-prev").disabled = day <= 1;
-    $("ed-next").disabled = day >= 24;
+    $("f-notify-e").placeholder = `La sorpresa ${ofDay(day)} ti sta ancora aspettando 👀`;
+    $("ed-prev").disabled = !beside(-1);
+    $("ed-next").disabled = !beside(1);
     $("upload-status").textContent = "";
     $("save-error").textContent = "";
     readForm();
@@ -361,6 +438,7 @@
     current.link_url = $("f-link").value.trim();
     current.link_label = $("f-link-label").value.trim();
     current.allow_download = $("f-download").checked;
+    if (isExtra(current.day)) current.draft = !$("f-ready").checked;
     current.open_at = $("f-open-on").checked ? $("f-open").value.slice(0, 5) : "";
     current.open_text = $("f-open-text").value.trim();
     current.notify_at = $("f-notify-at").value.slice(0, 5);
@@ -491,7 +569,7 @@
       const t = new Date(current.challenge_unlocked_at).toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
       $("ch-state").textContent = `🔓 Sbloccata (${t}): ${her()} vede la sorpresa.`;
     } else {
-      const later = current.day > visibleUpTo() ? ` La casella si apre il ${current.day} dicembre${current.open_at ? " alle " + current.open_at : ""}.` : "";
+      const later = !isVisible(current.day) ? ` La casella si apre ${theDay(current.day)}${current.open_at ? " alle " + current.open_at : ""}.` : "";
       $("ch-state").textContent = `🔒 Chiusa: ${her()} vede solo la sfida.${later}`;
     }
     $("ch-unlock").hidden = open;
@@ -525,7 +603,7 @@
       clearTimeout(autoT);
       await saveRow();
       dlg.close();
-      toast(`${current.day} dicembre salvato 💛`);
+      toast(isExtra(current.day) ? "Casella salvata 💛" : `${current.day} dicembre salvato 💛`);
     } catch (err) {
       $("save-error").textContent = "Salvataggio non riuscito: " + err.message;
     } finally {
@@ -535,8 +613,8 @@
 
   $("ed-close").addEventListener("click", closeEditor);
   dlg.addEventListener("cancel", (e) => { e.preventDefault(); closeEditor(); });
-  $("ed-prev").addEventListener("click", async () => { if (current.day > 1 && (await autoSave())) openEditor(current.day - 1); });
-  $("ed-next").addEventListener("click", async () => { if (current.day < 24 && (await autoSave())) openEditor(current.day + 1); });
+  $("ed-prev").addEventListener("click", async () => { const d = beside(-1); if (d && (await autoSave())) openEditor(d); });
+  $("ed-next").addEventListener("click", async () => { const d = beside(1); if (d && (await autoSave())) openEditor(d); });
 
   // Annulla: rimette i testi com'erano all'apertura (i file caricati o tolti restano come sono)
   $("ed-cancel").addEventListener("click", async () => {
@@ -551,7 +629,8 @@
   });
 
   $("clear-day").addEventListener("click", async () => {
-    if (!confirm(`Svuotare il ${current.day} dicembre? Testo e file verranno cancellati.`)) return;
+    const extra = isExtra(current.day);
+    if (!confirm(extra ? `Eliminare la casella ${ofDay(current.day)}? Testo e file verranno cancellati.` : `Svuotare il ${current.day} dicembre? Testo e file verranno cancellati.`)) return;
     clearTimeout(autoT);
     const paths = current.media.map((m) => m.path).filter(Boolean);
     if (paths.length) await sb.storage.from("surprises").remove(paths);
@@ -560,7 +639,54 @@
     days.delete(current.day);
     renderDays();
     dlg.close();
-    toast("Giorno svuotato");
+    toast(extra ? "Casella eliminata" : "Giorno svuotato");
+  });
+
+  // ---------- caselle nuove, dal 25 dicembre ----------
+  const minDate = () => (romeToday() > "2026-12-25" ? romeToday() : "2026-12-25");
+  $("new-box").addEventListener("click", () => {
+    $("new-form").hidden = false;
+    $("new-date").min = minDate();
+    // la prima data libera
+    const d = new Date(minDate() + "T12:00:00Z");
+    while (days.has(dateNum(d.toISOString().slice(0, 10)))) d.setUTCDate(d.getUTCDate() + 1);
+    $("new-date").value = d.toISOString().slice(0, 10);
+    $("new-error").textContent = "";
+    $("new-date").focus();
+  });
+  $("new-cancel").addEventListener("click", () => ($("new-form").hidden = true));
+  $("new-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const date = $("new-date").value;
+    if (!date || date < minDate()) return ($("new-error").textContent = "Scegli una data da oggi in poi (dal 25 dicembre).");
+    const day = dateNum(date);
+    if (days.has(day)) { $("new-form").hidden = true; toast(`La casella ${ofDay(day)} c'è già: eccola`); return openEditor(day); }
+    $("new-go").disabled = true;
+    // nasce in bozza: lei non vede niente finché non accendi "Pronta"
+    const { data, error } = await sb.from("days").insert({ calendar: cal.slug, day, draft: true }).select().single();
+    $("new-go").disabled = false;
+    if (error) return ($("new-error").textContent = "Non riesco a crearla: " + error.message);
+    days.set(day, data);
+    $("new-form").hidden = true;
+    renderDays();
+    openEditor(day);
+  });
+  // la data non fa parte del salvataggio automatico: è la chiave della casella, la sposto a parte
+  for (const ev of ["input", "change"]) $("f-date").addEventListener(ev, (e) => e.stopPropagation());
+  $("f-date").addEventListener("change", async () => {
+    const from = current.day, date = $("f-date").value, to = date ? dateNum(date) : 0;
+    const back = (msg) => { $("f-date").value = dayDate(from); $("save-error").textContent = msg; };
+    if (to === from) return;
+    if (!date || date < minDate()) return back("Scegli una data da oggi in poi.");
+    if (days.has(to)) return back(`C'è già una casella ${ofDay(to)}.`);
+    if (!(await autoSave())) return;
+    const { data, error } = await sb.from("days").update({ day: to }).eq("calendar", cal.slug).eq("day", from).select().single();
+    if (error) return back("Data non cambiata: " + error.message);
+    days.delete(from);
+    days.set(to, data);
+    renderDays();
+    openEditor(to);
+    toast(`Spostata: ${fullLabel(to)}`);
   });
 
   // Audio che parte da solo quando lei apre la casella (stessa regola del calendario)
@@ -934,6 +1060,8 @@
     $("s-her").value = cal.her_name;
     $("s-sign").value = cal.signature;
     $("s-intro").value = cal.intro;
+    $("s-after-title").value = cal.after_ui?.title || "";
+    $("s-after-intro").value = cal.after_ui?.intro || "";
     $("s-code").value = cal.code || "";
     $("s-code").placeholder = cal.slug === "olly" ? "(quella già impostata in Supabase)" : "Es. il nome del vostro posto";
     $("s-link").value = herLink();
@@ -959,6 +1087,7 @@
     const patch = {
       her_name: $("s-her").value.trim(), signature: $("s-sign").value.trim(),
       intro: $("s-intro").value.trim(), code: code || null,
+      after_ui: { title: $("s-after-title").value.trim(), intro: $("s-after-intro").value.trim() },
     };
     const saves = document.querySelectorAll(".s-save");
     saves.forEach((b) => (b.disabled = true));

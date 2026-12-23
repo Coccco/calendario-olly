@@ -1091,3 +1091,14 @@ body::before {
 .op-lock { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 249, 236, .96); color: #7a1620; box-shadow: 0 3px 10px rgba(0, 0, 0, .35); opacity: 0; transform: translate(-50%, -50%); }
 .op-lock svg { width: 20px; height: 24px; overflow: visible; }
 .op-lock .lk-shackle { transform-box: view-box; }
+
+/* ---------- dal 25 dicembre: caselle nuove in alto, le 24 sotto ---------- */
+.grid.extra { grid-template-columns: repeat(4, 1fr); margin-top: 26px; }
+.grid.extra .tile.hero { grid-column: 1 / -1; grid-row: span 2 !important; padding-right: 26px; }
+.tile.w4 { grid-column: 1 / -1; }
+.grid.extra .mon { white-space: nowrap; }
+.grid.extra .tile.hero .mon { margin-top: 9px; font-size: 15px; }
+.grid.extra .tile.seen .htag { width: 58px; }
+.htag small { margin-top: 2px; font-family: var(--text); font-style: normal; font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.month-head { position: relative; z-index: 4; margin: 38px 0 0; text-align: center; font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 24px; color: var(--cream); }
+.month-head + .status { position: relative; z-index: 4; display: flex !important; width: fit-content; margin: 14px auto 22px; }

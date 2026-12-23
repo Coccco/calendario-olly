@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=EB+Garamond:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261223a">
+  <link rel="stylesheet" href="admin.css?v=20261223b">
   <link rel="stylesheet" href="voucher.css?v=20261201i">
 </head>
 <body>
@@ -317,6 +317,8 @@
             <div class="nt">
               <div class="nt-top"><strong id="nt-m">Notifica delle 8:00</strong><label class="switch"><input type="checkbox" id="f-on-m" checked><span></span></label></div>
               <input id="f-notify-m" maxlength="140">
+              <label class="nt-at">Arriva alle <input id="f-notify-at" type="time"></label>
+              <p class="muted small" id="nt-at-line"></p>
             </div>
             <div class="nt">
               <div class="nt-top"><strong id="nt-e">Promemoria delle 20:00</strong><label class="switch"><input type="checkbox" id="f-on-e" checked><span></span></label></div>
@@ -342,6 +344,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="config.js?v=20261201i"></script>
   <script src="decor.js?v=20261201i"></script>
-  <script src="admin.js?v=20261223a"></script>
+  <script src="admin.js?v=20261223b"></script>
 </body>
 </html>

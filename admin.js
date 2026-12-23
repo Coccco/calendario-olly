@@ -189,7 +189,7 @@
       const nr = document.createElement("button");
       nr.type = "button";
       nr.className = "lrow nrow";
-      nr.innerHTML = `<span class="ln">${d}</span><span class="lt"><small>ore ${notifyTimes(r?.open_at).m}</small><span class="m"></span><small>${notifyTimes(r?.open_at).e ? "ore " + notifyTimes(r?.open_at).e : "sera"}</small><span class="e"></span></span>`;
+      nr.innerHTML = `<span class="ln">${d}</span><span class="lt"><small>ore ${notifyTimes(r).m}</small><span class="m"></span><small>${notifyTimes(r).e ? "ore " + notifyTimes(r).e : "sera"}</small><span class="e"></span></span>`;
       for (const [cls, val] of [[".m", r?.notify_morning], [".e", r?.notify_evening]]) {
         const n = nr.querySelector(cls);
         n.textContent = val === "-" ? "Spenta" : val || "Messaggio predefinito";
@@ -245,13 +245,14 @@
 
   function setAuto(text, cls = "") { const a = $("ed-auto"); a.textContent = text; a.className = "ed-auto " + cls; }
 
-  // Orari degli avvisi (stessa regola della funzione "notify"): con un orario di apertura dopo le 8 il primo
-  // avviso parte a quell'ora, e il promemoria almeno un'ora dopo; dalle 23 in poi niente promemoria.
-  function notifyTimes(openAt) {
-    if (!openAt || openAt <= "08:00") return { m: "8:00", e: "20:00" };
-    const [h, m] = openAt.split(":").map(Number);
-    const r = Math.max(20 * 60, (h + 1) * 60 + m);
-    return { m: openAt, e: r >= 23 * 60 ? "" : `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}` };
+  // Orari degli avvisi (stessa regola della funzione "notify"): il primo all'orario scelto, oppure all'apertura
+  // se è dopo le 8, oppure alle 8. Il promemoria almeno un'ora dopo; dalle 23 in poi niente promemoria.
+  function notifyTimes(r) {
+    const open = r?.open_at || "", at = r?.notify_at || "";
+    const mins = (t) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) + 60 : 0);
+    const first = at || (open > "08:00" ? open : "");
+    const e = Math.max(20 * 60, mins(open), mins(first));
+    return { m: first.replace(/^0/, "") || "8:00", first, e: e >= 23 * 60 ? "" : `${Math.floor(e / 60)}:${String(e % 60).padStart(2, "0")}` };
   }
 
   // Orario di apertura e tutto quello che ne dipende nell'editor
@@ -262,10 +263,15 @@
       : $("f-open-on").checked ? "Scegli l'orario: finché è vuoto si apre a mezzanotte."
       : `Adesso si apre a mezzanotte, appena inizia il ${day} dicembre.`;
     $("f-open-text").placeholder = `Si apre alle ${open_at || "…"}`;
-    const t = notifyTimes(open_at);
+    const t = notifyTimes(current);
     $("nt-m").textContent = `Notifica delle ${t.m}`;
-    $("nt-e").textContent = t.e ? `Promemoria delle ${t.e}` : "Promemoria: non parte, si apre troppo tardi";
-    $("f-notify-m").placeholder = `${t.m === "8:00" ? `Buongiorno${cal.her_name ? " " + cal.her_name : ""}! ` : ""}La casella del ${day} dicembre è pronta da aprire 🎁`;
+    $("nt-e").textContent = t.e ? `Promemoria delle ${t.e}` : "Promemoria: non parte, è troppo tardi";
+    const early = open_at > (t.first || "08:00");
+    $("f-notify-m").placeholder = t.first
+      ? `La casella del ${day} dicembre ${early ? "si apre alle " + open_at : "è pronta da aprire"} 🎁`
+      : `Buongiorno${cal.her_name ? " " + cal.her_name : ""}! La casella del ${day} dicembre è pronta da aprire 🎁`;
+    $("nt-at-line").textContent = !current.notify_at ? `Se non scegli, arriva alle ${t.m}${t.first ? ", quando si apre la casella" : ""}.`
+      : early ? `Le arriva prima che la casella si apra (${open_at}).` : "";
   }
   function openBadge() {
     const { day } = current, at = days.get(day)?.open_at;
@@ -309,6 +315,7 @@
     $("f-open-on").checked = !!r.open_at;
     $("f-open").value = r.open_at || "";
     $("f-open-text").value = r.open_text || "";
+    $("f-notify-at").value = r.notify_at || "";
     setNotify("m", r.notify_morning);
     setNotify("e", r.notify_evening);
     $("f-count").textContent = `${$("f-message").value.length} / 20000`;
@@ -356,6 +363,7 @@
     current.allow_download = $("f-download").checked;
     current.open_at = $("f-open-on").checked ? $("f-open").value.slice(0, 5) : "";
     current.open_text = $("f-open-text").value.trim();
+    current.notify_at = $("f-notify-at").value.slice(0, 5);
     openStatus();
     current.challenge = $("f-challenge").checked;
     current.challenge_text = $("f-challenge-text").value.trim();
@@ -929,7 +937,7 @@
     $("s-code").value = cal.code || "";
     $("s-code").placeholder = cal.slug === "olly" ? "(quella già impostata in Supabase)" : "Es. il nome del vostro posto";
     $("s-link").value = herLink();
-    $("s-notify-line").textContent = `Ogni giorno alle 8 (o all'orario di apertura, se l'hai scelto) e, se non ha ancora aperto la casella, alle 20. ${her()} le attiva con il bottone 🔔 nel calendario.`;
+    $("s-notify-line").textContent = `Ogni giorno alle 8 (o all'orario che scegli in ogni casella) e, se non ha ancora aperto la casella, alle 20. ${her()} le attiva con il bottone 🔔 nel calendario.`;
     document.querySelectorAll(".her-name").forEach((n) => (n.textContent = her()));
     peek();
     if (!cal.her_name) showTab("grafica");

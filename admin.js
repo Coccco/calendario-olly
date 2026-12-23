@@ -20,8 +20,16 @@
   }).format(new Date());
   const visibleUpTo = () => {
     const t = romeToday();
-    return t < "2026-12-01" ? 0 : t > "2026-12-24" ? 24 : Number(t.slice(8));
+    if (t < "2026-12-01") return 0;
+    if (t > "2026-12-24") return 24;
+    const d = Number(t.slice(8));
+    return (days.get(d)?.open_at || "") > romeTime() ? d - 1 : d; // casella di oggi con un orario non ancora arrivato
   };
+  const romeTime = () => new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).format(new Date());
+
+  const dayDate = (d) => `2026-12-${String(d).padStart(2, "0")}`;
 
   // ---------- login ----------
   async function boot() {
@@ -97,10 +105,6 @@
     if (error || !data) return toast("Questo account non ha un calendario: sei admin?");
     cal = data;
     fillSettings();
-    const v = visibleUpTo();
-    $("today-line").textContent = v === 0
-      ? `${her()} non vede ancora nessuna casella: si parte il 1° dicembre.`
-      : `Oggi ${her()} può aprire le caselle fino al ${v} dicembre (bordo dorato).`;
     const t = romeToday();
     if (t >= "2026-12-01" && t <= "2026-12-26") $("preview-date").value = t;
     await loadDays();
@@ -146,6 +150,10 @@
     const box = $("days"), list = $("days-list"), nl = $("notify-list");
     box.textContent = ""; list.textContent = ""; nl.textContent = "";
     const v = visibleUpTo();
+    $("today-line").textContent = v === 0
+      ? `${her()} non vede ancora nessuna casella: si parte il 1° dicembre.`
+      : `Oggi ${her()} può aprire le caselle fino al ${v} dicembre (bordo dorato).`
+        + (v < 24 && days.get(v + 1)?.open_at && romeToday() === dayDate(v + 1) ? ` Quella del ${v + 1} si apre alle ${days.get(v + 1).open_at}.` : "");
     let ready = 0;
     for (let d = 1; d <= 24; d++) {
       const r = days.get(d);
@@ -181,7 +189,7 @@
       const nr = document.createElement("button");
       nr.type = "button";
       nr.className = "lrow nrow";
-      nr.innerHTML = `<span class="ln">${d}</span><span class="lt"><small>ore 8</small><span class="m"></span><small>ore 20</small><span class="e"></span></span>`;
+      nr.innerHTML = `<span class="ln">${d}</span><span class="lt"><small>ore ${notifyTimes(r?.open_at).m}</small><span class="m"></span><small>${notifyTimes(r?.open_at).e ? "ore " + notifyTimes(r?.open_at).e : "sera"}</small><span class="e"></span></span>`;
       for (const [cls, val] of [[".m", r?.notify_morning], [".e", r?.notify_evening]]) {
         const n = nr.querySelector(cls);
         n.textContent = val === "-" ? "Spenta" : val || "Messaggio predefinito";
@@ -237,6 +245,40 @@
 
   function setAuto(text, cls = "") { const a = $("ed-auto"); a.textContent = text; a.className = "ed-auto " + cls; }
 
+  // Orari degli avvisi (stessa regola della funzione "notify"): con un orario di apertura dopo le 8 il primo
+  // avviso parte a quell'ora, e il promemoria almeno un'ora dopo; dalle 23 in poi niente promemoria.
+  function notifyTimes(openAt) {
+    if (!openAt || openAt <= "08:00") return { m: "8:00", e: "20:00" };
+    const [h, m] = openAt.split(":").map(Number);
+    const r = Math.max(20 * 60, (h + 1) * 60 + m);
+    return { m: openAt, e: r >= 23 * 60 ? "" : `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}` };
+  }
+
+  // Orario di apertura e tutto quello che ne dipende nell'editor
+  function openStatus() {
+    const { day, open_at } = current;
+    $("open-fields").hidden = !$("f-open-on").checked;
+    $("open-line").textContent = open_at ? `${her()} la apre il ${day} dicembre dalle ${open_at}. Prima vede solo l'orario.`
+      : $("f-open-on").checked ? "Scegli l'orario: finché è vuoto si apre a mezzanotte."
+      : `Adesso si apre a mezzanotte, appena inizia il ${day} dicembre.`;
+    $("f-open-text").placeholder = `Si apre alle ${open_at || "…"}`;
+    const t = notifyTimes(open_at);
+    $("nt-m").textContent = `Notifica delle ${t.m}`;
+    $("nt-e").textContent = t.e ? `Promemoria delle ${t.e}` : "Promemoria: non parte, si apre troppo tardi";
+    $("f-notify-m").placeholder = `${t.m === "8:00" ? `Buongiorno${cal.her_name ? " " + cal.her_name : ""}! ` : ""}La casella del ${day} dicembre è pronta da aprire 🎁`;
+  }
+  function openBadge() {
+    const { day } = current, at = days.get(day)?.open_at;
+    const badge = $("ed-badge");
+    if (day <= visibleUpTo()) {
+      badge.textContent = `⚠️ ${her()} può già aprire questa casella: le modifiche le vede subito.`;
+      badge.className = "badge-line warn";
+    } else {
+      badge.textContent = `Crea la sorpresa del ${day} dicembre di ${her()}. Puoi cambiarla quando vuoi.` + (at ? ` Si apre alle ${at}.` : "");
+      badge.className = "badge-line";
+    }
+  }
+
   function setNotify(k, val) {
     const off = val === OFF;
     $("f-on-" + k).checked = !off;
@@ -264,6 +306,9 @@
     $("f-challenge-code").value = r.challenge_code || "";
     $("challenge-fields").hidden = !r.challenge;
     for (const k of CH_UI) $("f-ch-" + k).value = (r.challenge_ui && r.challenge_ui[k]) || "";
+    $("f-open-on").checked = !!r.open_at;
+    $("f-open").value = r.open_at || "";
+    $("f-open-text").value = r.open_text || "";
     setNotify("m", r.notify_morning);
     setNotify("e", r.notify_evening);
     $("f-count").textContent = `${$("f-message").value.length} / 20000`;
@@ -277,16 +322,8 @@
     current.media = current.media || [];
     original = structuredClone(current);
     $("ed-title").textContent = `${day} dicembre${day === 24 ? " · il gran giorno" : ""}`;
-    const badge = $("ed-badge");
-    if (day <= visibleUpTo()) {
-      badge.textContent = `⚠️ ${her()} può già aprire questa casella: le modifiche le vede subito.`;
-      badge.className = "badge-line warn";
-    } else {
-      badge.textContent = `Crea la sorpresa del ${day} dicembre di ${her()}. Puoi cambiarla quando vuoi.`;
-      badge.className = "badge-line";
-    }
+    openBadge();
     fillForm(current);
-    $("f-notify-m").placeholder = `Buongiorno${cal.her_name ? " " + cal.her_name : ""}! La casella del ${day} dicembre è pronta da aprire 🎁`;
     $("f-notify-e").placeholder = `La sorpresa del ${day} dicembre ti sta ancora aspettando 👀`;
     $("ed-prev").disabled = day <= 1;
     $("ed-next").disabled = day >= 24;
@@ -317,6 +354,9 @@
     current.link_url = $("f-link").value.trim();
     current.link_label = $("f-link-label").value.trim();
     current.allow_download = $("f-download").checked;
+    current.open_at = $("f-open-on").checked ? $("f-open").value.slice(0, 5) : "";
+    current.open_text = $("f-open-text").value.trim();
+    openStatus();
     current.challenge = $("f-challenge").checked;
     current.challenge_text = $("f-challenge-text").value.trim();
     current.challenge_code = $("f-challenge-code").value.trim();
@@ -384,6 +424,7 @@
     current = structuredClone(data);
     saved = snapshot();
     renderDays();
+    openBadge();
   }
 
   // salvataggio automatico: 1,2 secondi dopo l'ultima modifica
@@ -442,7 +483,7 @@
       const t = new Date(current.challenge_unlocked_at).toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
       $("ch-state").textContent = `🔓 Sbloccata (${t}): ${her()} vede la sorpresa.`;
     } else {
-      const later = current.day > visibleUpTo() ? ` La casella si apre il ${current.day} dicembre.` : "";
+      const later = current.day > visibleUpTo() ? ` La casella si apre il ${current.day} dicembre${current.open_at ? " alle " + current.open_at : ""}.` : "";
       $("ch-state").textContent = `🔒 Chiusa: ${her()} vede solo la sfida.${later}`;
     }
     $("ch-unlock").hidden = open;
@@ -888,7 +929,7 @@
     $("s-code").value = cal.code || "";
     $("s-code").placeholder = cal.slug === "olly" ? "(quella già impostata in Supabase)" : "Es. il nome del vostro posto";
     $("s-link").value = herLink();
-    $("s-notify-line").textContent = `Ogni giorno alle 8 e, se non ha ancora aperto la casella, alle 20. ${her()} le attiva con il bottone 🔔 nel calendario.`;
+    $("s-notify-line").textContent = `Ogni giorno alle 8 (o all'orario di apertura, se l'hai scelto) e, se non ha ancora aperto la casella, alle 20. ${her()} le attiva con il bottone 🔔 nel calendario.`;
     document.querySelectorAll(".her-name").forEach((n) => (n.textContent = her()));
     peek();
     if (!cal.her_name) showTab("grafica");

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=EB+Garamond:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261201i">
+  <link rel="stylesheet" href="admin.css?v=20261223a">
   <link rel="stylesheet" href="voucher.css?v=20261201i">
 </head>
 <body>
@@ -288,6 +288,17 @@
             </div>
           </div>
 
+          <div class="open-opt">
+            <div class="dl-row">
+              <span><strong>Apri a un orario preciso</strong><small id="open-line"></small></span>
+              <label class="switch"><input type="checkbox" id="f-open-on" aria-label="Apri a un orario preciso"><span></span></label>
+            </div>
+            <div id="open-fields" hidden>
+              <label>Si apre alle <input id="f-open" type="time"></label>
+              <label>Se la tocca prima <small class="muted">(facoltativo)</small> <input id="f-open-text" maxlength="120"></label>
+            </div>
+          </div>
+
           <div class="dl-row">
             <span><strong>Lei può salvare la cartolina</strong><small>Un tasto nella sorpresa crea un'immagine con testo, foto e buono, più i file originali.</small></span>
             <label class="switch"><input type="checkbox" id="f-download" checked><span></span></label>
@@ -304,11 +315,11 @@
           <section class="ed-card ed-notify">
             <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg> Notifiche del giorno</h3>
             <div class="nt">
-              <div class="nt-top"><strong>Notifica delle 8:00</strong><label class="switch"><input type="checkbox" id="f-on-m" checked><span></span></label></div>
+              <div class="nt-top"><strong id="nt-m">Notifica delle 8:00</strong><label class="switch"><input type="checkbox" id="f-on-m" checked><span></span></label></div>
               <input id="f-notify-m" maxlength="140">
             </div>
             <div class="nt">
-              <div class="nt-top"><strong>Promemoria delle 20:00</strong><label class="switch"><input type="checkbox" id="f-on-e" checked><span></span></label></div>
+              <div class="nt-top"><strong id="nt-e">Promemoria delle 20:00</strong><label class="switch"><input type="checkbox" id="f-on-e" checked><span></span></label></div>
               <input id="f-notify-e" maxlength="140">
             </div>
             <p class="muted small">Se lasci il testo vuoto parte quello in grigio. Il promemoria arriva solo se non ha ancora aperto la casella.</p>
@@ -331,6 +342,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="config.js?v=20261201i"></script>
   <script src="decor.js?v=20261201i"></script>
-  <script src="admin.js?v=20261201i"></script>
+  <script src="admin.js?v=20261223a"></script>
 </body>
 </html>

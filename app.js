@@ -120,8 +120,17 @@
       names.intro = data.calendar.intro || names.intro;
       applyNames();
     }
+    // Casella di oggi con un orario di apertura: all'ora giusta si apre da sola.
+    clearTimeout(soonT);
+    soonAt = data.soon ? fetchedAt + data.soon.opens_in * 1000 : 0;
+    if (soonAt) soonT = setTimeout(openSoon, data.soon.opens_in * 1000 + 1500);
     return { ...data, days: new Map(data.days.map((d) => [d.day, d])) };
   }
+
+  let soonT = 0, soonAt = 0;
+  function openSoon() { if (soonAt && Date.now() >= soonAt) reload().catch(() => { soonT = setTimeout(openSoon, 15e3); }); }
+  // telefono rimasto in tasca: i timer si fermano, quindi ricontrollo quando torna sulla pagina
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) openSoon(); });
 
   async function reload() {
     const { token, ...body } = creds;
@@ -298,6 +307,11 @@
         t.classList.add("locked");
         t.append(el("span", "lock"));
         t.setAttribute("aria-label", `${day} dicembre, ancora chiusa`);
+        if (state.soon && state.soon.day === day) {
+          t.querySelector(".label")?.remove();
+          t.append(el("span", "label", `Ore ${state.soon.opens_at}`));
+          t.setAttribute("aria-label", `${day} dicembre, si apre alle ${state.soon.opens_at}`);
+        }
       } else {
         t.classList.add(seen.has(day) ? "seen" : "new");
         if (!seen.has(day)) t.append(el("span", "dot"));
@@ -631,14 +645,18 @@
   async function onTile(day, tile) {
     if (opening) return;
     if (day <= state.unlocked) unlockAudio();
-    if (day > state.unlocked && Date.now() - fetchedAt > 60e3) {
+    if (day > state.unlocked && (Date.now() - fetchedAt > 60e3 || (soonAt && Date.now() >= soonAt))) {
       try { await reload(); } catch {}
       if (day <= state.unlocked) return onTile(day, $("grid").querySelector(`[data-day="${day}"]`) || tile);
     }
     if (day > state.unlocked) {
       tile.classList.remove("shake"); void tile.offsetWidth; tile.classList.add("shake");
-      const left = day - state.unlocked;
-      toast(left === 1 && state.unlocked > 0
+      if (state.soon && state.soon.day === day) {
+        toast((state.soon.text || "").trim() || `Si apre alle ${state.soon.opens_at}`);
+        return;
+      }
+      const left = day - (state.soon ? state.soon.day : state.unlocked);
+      toast(left === 1 && (state.unlocked > 0 || state.soon)
         ? `Questa si apre domani. Resisti ancora un po' 🤫`
         : `Si apre il ${day} dicembre. Niente sbirciatine 🤫`);
       return;

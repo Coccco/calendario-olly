@@ -37,6 +37,25 @@
   // Anteprima dentro l'admin: la pagina vera, con i dati del giorno mandati dall'editor.
   const EMBED = params.has("embed") && window.parent !== window;
 
+  // ---------- caselle nuove, dal 25 dicembre ----------
+  // Le 24 di dicembre 2026 hanno day = 1..24; una casella nuova ha day = AAAAMMGG (es. 20270214).
+  const FIRST_EXTRA = 20261225;
+  const MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+  const dateNum = (date) => Number(date.replaceAll("-", ""));
+  const isExtra = (day) => day >= FIRST_EXTRA;
+  const dayNum = (day) => (isExtra(day) ? day % 100 : day);
+  const dayMonth = (day) => (isExtra(day) ? MONTHS[(Math.floor(day / 100) % 100) - 1] : "dicembre");
+  const dayYear = (day) => (isExtra(day) ? Math.floor(day / 10000) : 2026);
+  const dayLabel = (day) => `${dayNum(day)} ${dayMonth(day)}${dayYear(day) > 2026 ? " " + dayYear(day) : ""}`;
+  // "14 feb", "14 feb ’27"
+  const shortMonth = (day) => dayMonth(day).slice(0, 3) + (dayYear(day) > 2026 ? ` ’${dayYear(day) % 100}` : "");
+  const extraDays = () => [...state.days.keys()].filter(isExtra).sort((a, b) => a - b);
+  const canOpen = (day) => (isExtra(day) ? state.days.has(day) : day >= 1 && day <= state.unlocked);
+  // le caselle che può aprire, in ordine: prima dicembre, poi le nuove
+  const openable = () => [...Array.from({ length: Math.min(state.unlocked, 24) }, (_, i) => i + 1), ...extraDays()];
+  const isAfter = () => !!state && dateNum(state.today) >= FIRST_EXTRA;
+  const romeToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
   let lastOpened = 0;
   let state = null; // { today, unlocked, days: Map }
   let fetchedAt = 0;
@@ -60,6 +79,7 @@
     if (t) t.content = names.her ? `Per ${names.her}` : "Avvento";
   }
   applyNames();
+  if (dateNum(romeToday()) >= FIRST_EXTRA) document.querySelector("#intro .kicker").hidden = true; // "Dicembre è arrivato"
   if (!IS_DEFAULT && C.DEFAULT_SLUG === undefined) {
     // App sulla schermata Home: deve riaprire questo calendario, non quello di Olly.
     const base = new URL("./", location.href).href;
@@ -198,7 +218,22 @@
     document.body.classList.add("in-calendar");
     document.querySelector('meta[name="theme-color"]').content = "#2a0b12";
     window.scrollTo(0, 0);
+    openFromLink();
   }
+
+  // Link diretto a una casella: .../#giorno-3 (1-24) oppure #giorno-20270214.
+  // È stampato nei QR del libretto: questo formato non va mai cambiato.
+  function openFromLink() {
+    const m = /^#giorno-(\d{1,8})$/.exec(location.hash);
+    if (!m || !state) return;
+    const day = Number(m[1]);
+    history.replaceState(null, "", location.pathname + location.search); // una volta sola: chiudendo resta il calendario
+    if (!canOpen(day)) return;
+    const tile = document.querySelector(`.tile[data-day="${day}"]`);
+    tile?.scrollIntoView({ block: "center" });
+    onTile(day, tile);
+  }
+  window.addEventListener("hashchange", () => { if (!$("calendar").hidden && !$("surprise").open) openFromLink(); });
 
   // ---------- notifiche ----------
   const api = (body) => fetch(`${C.SUPABASE_URL}/functions/v1/calendar`, {
@@ -226,19 +261,19 @@
     if (previewDate || !creds.code || !C.VAPID_PUBLIC || $("notify")) return;
     const box = el("div", "notify");
     box.id = "notify";
-    const btn = el("button", "notify-btn", "🔔 Avvisami ogni mattina alle 8");
+    const btn = el("button", "notify-btn", isAfter() ? "🔔 Avvisami quando c'è una nuova casella" : "🔔 Avvisami ogni mattina alle 8");
     btn.type = "button";
     const note = el("p", "notify-note");
     box.append(btn, note);
     $("grid").after(box); // in fondo, sotto le caselle
 
     const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-    const done = () => { btn.hidden = true; note.textContent = "🔔 Notifiche attive: ti avviso alle 8 quando c'è una nuova casella."; };
+    const done = () => { btn.hidden = true; note.textContent = isAfter() ? "🔔 Notifiche attive: ti avviso quando c'è una nuova casella." : "🔔 Notifiche attive: ti avviso alle 8 quando c'è una nuova casella."; };
 
     if (!supported) {
       if (isIOS && !standalone) {
         btn.hidden = true;
-        note.innerHTML = "Vuoi un avviso ogni mattina? Tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>, poi apri il calendario dall'icona.";
+        note.innerHTML = (isAfter() ? "Vuoi un avviso per le caselle nuove?" : "Vuoi un avviso ogni mattina?") + " Tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>, poi apri il calendario dall'icona.";
       } else box.hidden = true;
       return;
     }
@@ -255,7 +290,7 @@
         if (perm !== "granted") { box.hidden = true; return; }
         await subscribe();
         done();
-        toast("Fatto! Domattina alle 8 ti avviso 🔔");
+        toast(isAfter() ? "Fatto! Ti avviso alla prossima casella 🔔" : "Fatto! Domattina alle 8 ti avviso 🔔");
       } catch {
         note.textContent = "Non sono riuscito ad attivarle, riprova più tardi.";
       } finally { btn.disabled = false; }
@@ -332,6 +367,7 @@
     });
 
     renderStatus(today, unlocked, seen);
+    renderAfter(seen);
     // Prima del 1° dicembre: caselle sfocate con un lucchetto sopra.
     grid.classList.toggle("waiting", unlocked === 0);
     let lock = $("wait-lock");
@@ -346,12 +382,95 @@
     requestAnimationFrame(() => grid.classList.add("no-pop"));
   }
 
+  // Dal 25 dicembre: in alto le caselle nuove (la più recente per prima), sotto le 24 di dicembre.
+  // Fino al 24 qui non succede niente: la pagina resta quella dell'avvento.
+  const X_ICON = ["gift", "star", "mug", "stars", "house", "mountains", "sprig"];
+  const X_COLOR = ["c-red", "c-green", "c-cream", "c-tartan", "c-cream", "c-green", "c-red"];
+  // quante colonne (su 4) occupa ogni casella dopo la prima, senza lasciare buchi
+  function extraSpans(n) {
+    const out = [];
+    for (let row = 0; out.length < n; row++) {
+      const left = n - out.length;
+      if (left === 1) out.push(4);
+      else if (left === 2 || left === 4) out.push(2, 2);
+      else out.push(...(row % 2 ? [1, 1, 2] : [2, 1, 1]));
+    }
+    return out;
+  }
+  function renderAfter(seen) {
+    if (!isAfter()) return;
+    const head = document.querySelector(".cal-head"), grid = $("grid");
+    const texts = state.after || {};
+    const put = (n, text) => { n.textContent = text; n.hidden = !text; };
+    put(head.querySelector(".subtitle"), (texts.title || "").trim());
+    put($("intro-text"), (texts.intro || "").trim());
+
+    const all = extraDays();
+    if (state.soon && isExtra(state.soon.day)) all.push(state.soon.day);
+    all.reverse();
+    let box = $("extra-grid");
+    if (!box) {
+      box = el("section", "grid extra");
+      box.id = "extra-grid";
+      box.setAttribute("aria-label", "Caselle nuove");
+      const h = el("h2", "month-head", "Dicembre 2026");
+      // il contatore delle 24 scende insieme a loro
+      grid.before(box, h, document.querySelector(".cal-head .status"));
+    }
+    box.hidden = !all.length;
+    box.textContent = "";
+    const spans = extraSpans(all.length - 1);
+    const todayN = dateNum(state.today);
+    all.forEach((day, i) => {
+      const soon = state.soon && state.soon.day === day;
+      const t = el("button", "tile");
+      t.type = "button";
+      t.dataset.day = day;
+      t.style.setProperty("--i", i);
+      const k = all.length - 1 - i; // contata dalla più vecchia: aggiungendone altre, colore e disegno restano gli stessi
+      if (i === 0) {
+        t.classList.add("big", "hero");
+        const bow = el("span", "ribbon-bow");
+        bow.innerHTML = DECOR.bow();
+        t.append(bow);
+      } else {
+        const span = spans[i - 1];
+        t.classList.add(span === 1 ? "sq" : "w2", X_COLOR[k % X_COLOR.length]);
+        if (span === 4) t.classList.add("w4");
+        if (span > 1) t.classList.add("has-ico"); // nelle piccole il mese con l'anno riempie già la casella
+        if (span > 1) t.insertAdjacentHTML("beforeend", DECOR.icon(X_ICON[k % X_ICON.length]));
+      }
+      const num = el("span", "num", dayNum(day));
+      num.append(el("small", "mon", shortMonth(day)));
+      t.append(el("span", "frame"), num);
+      if (soon) {
+        t.classList.add("locked");
+        t.append(el("span", "lock"), el("span", "label", `Ore ${state.soon.opens_at}`));
+        t.setAttribute("aria-label", `${dayLabel(day)}, si apre alle ${state.soon.opens_at}`);
+      } else {
+        t.classList.add(seen.has(day) ? "seen" : "new");
+        if (!seen.has(day)) t.append(el("span", "dot"));
+        else if (i > 0) {
+          const tag = el("span", "htag" + (day === lastOpened ? " swing" : ""));
+          tag.append(el("b", "", dayNum(day)), el("small", "", shortMonth(day)));
+          t.append(tag);
+        }
+        if (day === todayN) { t.classList.add("today"); t.append(el("span", "label", "Oggi")); }
+        t.setAttribute("aria-label", `${dayLabel(day)}, ${seen.has(day) ? "già aperta" : "da aprire"}`);
+      }
+      t.addEventListener("click", () => onTile(day, t));
+      box.append(t);
+    });
+    requestAnimationFrame(() => box.classList.add("no-pop"));
+  }
+
   // ---------- countdown natalizio ----------
   // A dicembre Roma è sempre UTC+1 (niente ora legale): bastano due date fisse.
   // Prima conta fino alla prima casella, poi fino a Natale. È solo un orologio:
   // cosa si apre lo decide sempre il server.
   const FIRST_DAY = Date.parse("2026-12-01T00:00:00+01:00");
   const XMAS = Date.parse("2026-12-25T00:00:00+01:00");
+  const CD_END = Date.parse("2027-01-07T00:00:00+01:00"); // dopo l'Epifania "Buon Natale!" sparisce
   const CD_UNITS = [["giorno", "giorni", 864e5], ["ora", "ore", 36e5], ["minuto", "minuti", 6e4], ["secondo", "secondi", 1e3]];
   const LIGHTS = ["#e8473c", "#ffd98a", "#7fcf8f", "#f6eddc", "#ff8fa3"];
   let cd = null;
@@ -402,6 +521,7 @@
   function tickCountdown() {
     const now = countdownNow();
     const target = now < FIRST_DAY ? FIRST_DAY : XMAS;
+    if (now >= CD_END) { cd.box.hidden = true; clearInterval(cd.timer); return; }
     if (now >= XMAS) {
       cd.box.classList.add("done");
       cd.title.textContent = "Buon Natale! 🎄";
@@ -644,12 +764,12 @@
 
   async function onTile(day, tile) {
     if (opening) return;
-    if (day <= state.unlocked) unlockAudio();
-    if (day > state.unlocked && (Date.now() - fetchedAt > 60e3 || (soonAt && Date.now() >= soonAt))) {
+    if (canOpen(day)) unlockAudio();
+    if (!canOpen(day) && (Date.now() - fetchedAt > 60e3 || (soonAt && Date.now() >= soonAt))) {
       try { await reload(); } catch {}
-      if (day <= state.unlocked) return onTile(day, $("grid").querySelector(`[data-day="${day}"]`) || tile);
+      if (canOpen(day)) return onTile(day, document.querySelector(`.tile[data-day="${day}"]`) || tile);
     }
-    if (day > state.unlocked) {
+    if (!canOpen(day)) {
       const early = state.soon && state.soon.day === day; // è il suo giorno, ma non ancora l'ora
       if (early) {
         opening = true;
@@ -661,6 +781,7 @@
         toast((state.soon.text || "").trim() || `Si apre alle ${state.soon.opens_at}`);
         return;
       }
+      if (isExtra(day)) return;
       const left = day - (state.soon ? state.soon.day : state.unlocked);
       toast(left === 1 && (state.unlocked > 0 || state.soon)
         ? `Questa si apre domani. Resisti ancora un po' 🤫`
@@ -673,11 +794,12 @@
       try { await reload(); } catch {}
     }
     opening = true;
-    try { await playOpening(tile, day); } catch {}
+    try { if (tile) await playOpening(tile, day); } catch {}
     opening = false;
     openSurprise(day);
     if (isLockedDay(day)) return;
     markSeen(day);
+    if (!tile) return;
     tile.classList.remove("new"); tile.classList.add("seen");
     tile.querySelector(".dot")?.remove();
   }
@@ -690,7 +812,7 @@
     const ov = el("div", "opener");
     const glow = el("div", "op-glow");
     const card = el("div", `op-card ${color}`);
-    card.append(el("span", "op-num", day));
+    card.append(el("span", "op-num", dayNum(day)));
     const bow = el("span", "op-bow");
     bow.innerHTML = DECOR.bow();
     card.append(bow);
@@ -698,7 +820,7 @@
 
     const env = el("div", "op-env");
     const letter = el("div", "op-letter");
-    letter.append(el("span", "", `${day} dicembre`), el("b", "", "Per " + names.her));
+    letter.append(el("span", "", dayLabel(day)), el("b", "", "Per " + names.her));
     const flap = el("div", "op-flap");
     const seal = el("i", "op-seal");
     env.append(el("div", "op-back"), letter, el("div", "op-front"), flap, seal);
@@ -745,7 +867,7 @@
     const color = ["c-cream", "c-red", "c-green"].find((c) => tile.classList.contains(c)) || "c-cream";
     const ov = el("div", "opener stuck");
     const card = el("div", `op-card ${color}`);
-    card.append(el("i", "op-rib"), el("span", "op-num", day));
+    card.append(el("i", "op-rib"), el("span", "op-num", dayNum(day)));
     const bow = el("span", "op-bow");
     bow.innerHTML = DECOR.bow();
     const lock = el("span", "op-lock");
@@ -1139,7 +1261,7 @@
     const d = state.days.get(day);
     const body = $("s-body");
     body.textContent = "";
-    $("s-date").textContent = `${day} dicembre`;
+    $("s-date").textContent = dayLabel(day);
     const title = $("s-title");
 
     const media = (d && d.media) || [];
@@ -1158,7 +1280,7 @@
       box.append(el("div", "big-emoji", emoji), el("p", "", text));
       body.append(box);
     } else {
-      title.textContent = d.title || (day === 24 ? "Buon Natale!" : "La sorpresa di oggi");
+      title.textContent = d.title || (day === 24 ? "Buon Natale!" : isExtra(day) ? "" : "La sorpresa di oggi");
       if (voucher) body.append(voucherCard(voucher, day, !again || opt.play));
       const photos = media.filter((f) => f.url && f.type === "image");
       // Foto: con un numero dispari la prima sta da sola, le altre a coppie (polaroid sparse, proporzioni vere).
@@ -1249,9 +1371,10 @@
     $("s-save").hidden = !(hasContent && d.allow_download !== false);
 
     // frecce: solo tra i giorni che può già aprire
-    $("s-count").textContent = `${day} / 24`;
-    $("s-prev").disabled = day <= 1;
-    $("s-next").disabled = day >= Math.min(state.unlocked, 24);
+    $("s-count").textContent = isExtra(day) ? `${dayNum(day)} ${shortMonth(day)}` : `${day} / 24`;
+    const list = openable(), at = list.indexOf(day);
+    $("s-prev").disabled = at <= 0;
+    $("s-next").disabled = at < 0 || at >= list.length - 1;
 
     const dlg = $("surprise");
     const sheetEl = dlg.querySelector(".sheet");
@@ -1279,10 +1402,10 @@
     box.append(close, el("h3", "", "La tua cartolina ✨"), status);
     ov.append(box);
     dlg.append(ov);
-    const base = [slugName(names.her) || "cartolina", day, "dicembre"].join("-");
+    const base = [slugName(names.her) || "cartolina", slugName(dayLabel(day))].join("-");
     let blob;
     try {
-      blob = await window.POSTCARD.make(day, d, { her: names.her, sign: names.sign });
+      blob = await window.POSTCARD.make(day, d, { her: names.her, sign: names.sign, label: dayLabel(day) });
     } catch {
       status.textContent = "Non sono riuscito a preparare la cartolina. Riprova tra poco.";
       return;
@@ -1290,7 +1413,7 @@
     const url = URL.createObjectURL(blob);
     const file = new File([blob], base + ".jpg", { type: "image/jpeg" });
     const img = document.createElement("img");
-    img.className = "save-img"; img.src = url; img.alt = `Cartolina del ${day} dicembre`;
+    img.className = "save-img"; img.src = url; img.alt = `Cartolina: ${dayLabel(day)}`;
     status.replaceWith(img);
     const btn = el("button", "save-go", "");
     btn.type = "button";
@@ -1340,7 +1463,7 @@
 
   function goTo(day) {
     if (EMBED) return;
-    if (day < 1 || day > state.unlocked || day > 24) return;
+    if (!day || !canOpen(day)) return;
     unlockAudio();
     const sheet = $("surprise").querySelector(".sheet");
     const dir = day > currentDay ? 1 : -1;
@@ -1353,11 +1476,14 @@
   }
 
 
+  // la casella accanto (dir = -1 o 1) tra quelle che può aprire
+  const beside = (dir) => { const l = openable(), i = l.indexOf(currentDay); return i < 0 ? 0 : l[i + dir]; };
+
   const dlg = $("surprise");
   dlg.querySelector(".close").addEventListener("click", () => { if (!EMBED) dlg.close(); });
   dlg.addEventListener("cancel", (e) => { if (EMBED) e.preventDefault(); });
-  $("s-prev").addEventListener("click", () => goTo(currentDay - 1));
-  $("s-next").addEventListener("click", () => goTo(currentDay + 1));
+  $("s-prev").addEventListener("click", () => goTo(beside(-1)));
+  $("s-next").addEventListener("click", () => goTo(beside(1)));
   dlg.addEventListener("click", (e) => { if (e.target === dlg && !EMBED) dlg.close(); });
   // scorri col dito a destra/sinistra per cambiare giorno
   let touch = null;
@@ -1366,7 +1492,7 @@
     if (!touch) return;
     const t = e.changedTouches[0], dx = t.clientX - touch.x, dy = t.clientY - touch.y;
     touch = null;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8 && !e.target.closest("video, audio, input")) goTo(currentDay + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8 && !e.target.closest("video, audio, input")) goTo(beside(dx < 0 ? 1 : -1));
   }, { passive: true });
   dlg.addEventListener("close", () => {
     dlg.querySelectorAll("video, audio").forEach((m) => m.pause());
@@ -1523,7 +1649,8 @@
         d = { day: d.day, locked: true, challenge: { text: m.challenge.text || "", has_code: !!embedChallenge.code, ui: m.challenge.ui || {} } };
       }
       if (m.names) { names.her = m.names.her || names.her; names.sign = m.names.sign || names.sign; }
-      state = { today: `2026-12-${String(d.day).padStart(2, "0")}`, unlocked: d.day, days: new Map([[d.day, d]]) };
+      const n = String(d.day);
+      state = { today: isExtra(d.day) ? `${n.slice(0, 4)}-${n.slice(4, 6)}-${n.slice(6)}` : `2026-12-${n.padStart(2, "0")}`, unlocked: Math.min(d.day, 24), days: new Map([[d.day, d]]) };
       if (!$("surprise").open || currentDay !== d.day) { try { render(); } catch {} }
       openSurprise(d.day, { play: !!m.play });
     });

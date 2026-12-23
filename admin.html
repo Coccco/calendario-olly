@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=EB+Garamond:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261223b">
+  <link rel="stylesheet" href="admin.css?v=20261225a">
   <link rel="stylesheet" href="voucher.css?v=20261201i">
 </head>
 <body>
@@ -88,7 +88,7 @@
           <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/></svg> Anteprima</h2>
           <p class="muted">Guarda il calendario come lo vedrà <span class="her-name">lei</span>.</p>
           <div class="row">
-            <input type="date" id="preview-date" value="2026-12-01" min="2026-11-25" max="2026-12-26">
+            <input type="date" id="preview-date" value="2026-12-01" min="2026-11-25">
             <button id="preview-btn" class="primary" type="button">Apri anteprima</button>
           </div>
         </section>
@@ -119,6 +119,21 @@
       </nav>
 
       <section class="pane" data-pane="caselle">
+        <div class="card extra-card">
+          <div class="extra-top">
+            <div><h2>Caselle nuove, dal 25 dicembre</h2>
+            <p class="muted small">Scegli tu la data. <span class="her-name">Lei</span> le vede sopra le 24, con l'avviso sul telefono.</p></div>
+            <button type="button" class="primary" id="new-box">+ Nuova casella</button>
+          </div>
+          <form id="new-form" class="new-form" hidden>
+            <label>Data <input type="date" id="new-date" min="2026-12-25" required></label>
+            <button type="submit" class="primary" id="new-go">Crea</button>
+            <button type="button" class="ghost" id="new-cancel">Annulla</button>
+            <p class="error" id="new-error" role="alert"></p>
+          </form>
+          <p class="muted small" id="extra-none">Ancora nessuna casella nuova.</p>
+          <div class="list" id="extra-days"></div>
+        </div>
         <div class="days" id="days"></div>
         <div class="list" id="days-list" hidden></div>
       </section>
@@ -143,6 +158,10 @@
               <label>La tua firma <input id="s-sign" maxlength="40" placeholder="Es. Marco"></label>
             </div>
             <label>Frase sotto il nome <input id="s-intro" maxlength="140"></label>
+            <h2 class="after-h">Dal 25 dicembre</h2>
+            <p class="muted small">Prendono il posto di "Il tuo calendario dell'Avvento" e della frase qui sopra. Se li lasci vuoti, lì non compare niente.</p>
+            <label>Titolo <input id="s-after-title" maxlength="60"></label>
+            <label>Frase <input id="s-after-intro" maxlength="140"></label>
             <div class="peek" aria-hidden="true"><small>Per</small><strong id="peek-her">lei</strong><span id="peek-intro"></span><em id="peek-sign"></em></div>
             <button class="primary s-save" type="submit">Salva</button>
           </div>
@@ -186,6 +205,16 @@
       <div class="ed-grid">
         <section class="ed-card ed-main">
           <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-7-4-6-1 .5 1.5 4 1 6 1 2 0 5.5.5 6-1 1-3-4-3-6 1"/></svg> Contenuto della sorpresa</h3>
+          <div class="extra-opt" id="extra-opt" hidden>
+            <div class="dl-row">
+              <span><strong>Pronta</strong><small id="ready-line"></small></span>
+              <label class="switch"><input type="checkbox" id="f-ready" aria-label="Pronta"><span></span></label>
+            </div>
+            <div class="dl-row">
+              <span><strong>Data</strong><small>Puoi cambiarla finché lei non l'ha vista.</small></span>
+              <input type="date" id="f-date" min="2026-12-25" aria-label="Data della casella">
+            </div>
+          </div>
           <div class="ed-tabs" role="tablist">
             <button type="button" class="ed-tab" data-pane="msg" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h10"/></svg><span>Messaggio</span><i class="dot"></i></button>
             <button type="button" class="ed-tab" data-pane="image" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01"/></svg><span>Foto</span><i class="dot"></i></button>
@@ -330,7 +359,7 @@
       </div>
 
       <footer class="ed-foot">
-        <button type="button" class="ghost danger" id="clear-day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Svuota giorno</span></button>
+        <button type="button" class="ghost danger" id="clear-day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span id="clear-label">Svuota giorno</span></button>
         <span class="sp"></span>
         <button type="button" class="ghost" id="ed-cancel">Annulla</button>
         <button type="submit" class="primary" id="save">✓ Salva modifiche</button>
@@ -344,6 +373,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="config.js?v=20261201i"></script>
   <script src="decor.js?v=20261201i"></script>
-  <script src="admin.js?v=20261223b"></script>
+  <script src="admin.js?v=20261225a"></script>
 </body>
 </html>

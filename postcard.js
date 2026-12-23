@@ -89,7 +89,7 @@ window.POSTCARD = (() => {
     const ctx = c.getContext("2d");
     const voucher = media.find((f) => f.type === "voucher");
     const audios = media.filter((f) => f.type === "audio").length;
-    const title = (d && d.title) || (day === 24 ? "Buon Natale!" : "La sorpresa di oggi");
+    const title = (d && d.title) || (day === 24 ? "Buon Natale!" : day > 24 ? "" : "La sorpresa di oggi");
 
     // una polaroid centrata in cx, col bordo alto a y; foto pw x ph
     function pola(p, cx, y, pw, ph, rot, font, side = 26) {
@@ -121,7 +121,7 @@ window.POSTCARD = (() => {
       // data
       ctx.font = `700 30px ${SERIF}`; ctx.fillStyle = WINE;
       if (draw) {
-        const w = spaced(ctx, `${day} DICEMBRE`, W / 2, y, 9);
+        const w = spaced(ctx, (opt.label || `${day} dicembre`).toUpperCase(), W / 2, y, 9);
         ctx.fillRect(W / 2 - w / 2 - 110, y - 10, 80, 2); ctx.fillRect(W / 2 + w / 2 + 30, y - 10, 80, 2);
       }
       y += 95;

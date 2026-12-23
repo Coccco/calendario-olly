@@ -650,8 +650,14 @@
       if (day <= state.unlocked) return onTile(day, $("grid").querySelector(`[data-day="${day}"]`) || tile);
     }
     if (day > state.unlocked) {
+      const early = state.soon && state.soon.day === day; // è il suo giorno, ma non ancora l'ora
+      if (early) {
+        opening = true;
+        try { await playStuck(tile, day); } catch {}
+        opening = false;
+      }
       tile.classList.remove("shake"); void tile.offsetWidth; tile.classList.add("shake");
-      if (state.soon && state.soon.day === day) {
+      if (early && state.soon) {
         toast((state.soon.text || "").trim() || `Si apre alle ${state.soon.opens_at}`);
         return;
       }
@@ -729,6 +735,54 @@
     await wait(150);
     ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" }).finished.then(() => ov.remove());
     tile.style.visibility = "";
+  }
+
+  // Troppo presto: il pacco viene avanti, il fiocco tira due volte ma non si scioglie,
+  // scatta il lucchetto e il pacco torna al suo posto.
+  async function playStuck(tile, day) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = tile.getBoundingClientRect();
+    const color = ["c-cream", "c-red", "c-green"].find((c) => tile.classList.contains(c)) || "c-cream";
+    const ov = el("div", "opener stuck");
+    const card = el("div", `op-card ${color}`);
+    card.append(el("i", "op-rib"), el("span", "op-num", day));
+    const bow = el("span", "op-bow");
+    bow.innerHTML = DECOR.bow();
+    const lock = el("span", "op-lock");
+    lock.innerHTML = PADLOCK;
+    card.append(bow, lock);
+    Object.assign(card.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    ov.append(card);
+    document.body.append(ov);
+    tile.style.visibility = "hidden";
+    try {
+      const sc = Math.min(230, innerWidth * .58) / Math.max(r.width, r.height);
+      const at = `translate(${innerWidth / 2 - (r.left + r.width / 2)}px,${innerHeight / 2 - (r.top + r.height / 2)}px) scale(${sc})`;
+      const home = "translate(0,0) scale(1)";
+      ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: "forwards" });
+      await card.animate([{ transform: home }, { transform: at }], { duration: 480, easing: "cubic-bezier(.3,.9,.3,1)", fill: "forwards" }).finished;
+      // il fiocco tira, tira… e torna stretto
+      const b = (y, s, a) => `translate(-50%,${y}%) scale(${s}) rotate(${a}deg)`;
+      card.animate([{ transform: at }, { transform: `${at} rotate(-1.5deg)` }, { transform: at }, { transform: `${at} rotate(2deg)` }, { transform: at }], { duration: 1000, easing: "ease-in-out" });
+      await bow.animate([
+        { transform: b(-55, 1, 0) },
+        { transform: b(-72, 1.1, -7), offset: .25 },
+        { transform: b(-55, 1, 0), offset: .42 },
+        { transform: b(-82, 1.16, 8), offset: .72 },
+        { transform: b(-50, .94, 0), offset: .88 },
+        { transform: b(-55, 1, 0) },
+      ], { duration: 1000, easing: "ease-in-out" }).finished;
+      // scatta il lucchetto
+      if (navigator.vibrate) navigator.vibrate(30);
+      lock.querySelector(".lk-shackle").animate([{ transform: "translateY(-4px)" }, { transform: "translateY(-4px)", offset: .55 }, { transform: "translateY(0)" }], { duration: 420, easing: "ease-in" });
+      await lock.animate([{ opacity: 0, transform: "translate(-50%,-50%) scale(.6)" }, { opacity: 1, transform: "translate(-50%,-50%) scale(1.08)", offset: .6 }, { opacity: 1, transform: "translate(-50%,-50%) scale(1)" }], { duration: 420, easing: "ease-out", fill: "forwards" }).finished;
+      await wait(550);
+      ov.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: 420, fill: "forwards" });
+      await card.animate([{ transform: at }, { transform: home }], { duration: 400, easing: "ease-in-out", fill: "forwards" }).finished;
+    } finally {
+      tile.style.visibility = "";
+      ov.remove();
+    }
   }
 
   // Due foto affiancate: larghezze in proporzione alla forma, così hanno la stessa altezza.

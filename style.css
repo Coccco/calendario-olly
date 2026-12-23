@@ -1083,3 +1083,11 @@ body::before {
 .ch-cover + .ch-form { margin-top: 14px; }
 .challenge.solved .ch-note, .challenge.solved .ch-label, .challenge.solved .ch-err { transition: opacity .6s .4s; opacity: 0; }
 .challenge.solved .ch-row input, .challenge.solved .ch-row button { transition: opacity .6s .4s; opacity: .35; }
+
+/* ---------- troppo presto: il pacco resta chiuso ---------- */
+.stuck .op-rib { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, transparent 45%, #b3222a 45% 55%, transparent 55%), linear-gradient(transparent 45%, #b3222a 45% 55%, transparent 55%); opacity: .9; }
+.stuck .c-red .op-rib { background: linear-gradient(90deg, transparent 45%, #e8cf9a 45% 55%, transparent 55%), linear-gradient(transparent 45%, #e8cf9a 45% 55%, transparent 55%); }
+.stuck .op-num { visibility: hidden; }
+.op-lock { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 249, 236, .96); color: #7a1620; box-shadow: 0 3px 10px rgba(0, 0, 0, .35); opacity: 0; transform: translate(-50%, -50%); }
+.op-lock svg { width: 20px; height: 24px; overflow: visible; }
+.op-lock .lk-shackle { transform-box: view-box; }
